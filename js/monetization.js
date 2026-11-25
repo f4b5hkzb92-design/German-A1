@@ -4,6 +4,7 @@
   const STORAGE_KEY = 'deutsch_a1_subscription_v1';
   const USAGE_KEY = 'deutsch_a1_daily_usage_v1';
   const DAILY_FREE_LIMIT = 20;
+  const FREE_MAX_LESSON_ID = 5; // Lessons 1-3 free unlimited, 4-5 daily quota, 6-10 & Final Exam require Premium
 
   const PLAN = {
     id: 'deutsch_a1_premium_monthly',
@@ -94,6 +95,44 @@
     return { allowed: true, remaining: Math.max(0, DAILY_FREE_LIMIT - usage.count) };
   }
 
+  function checkFeatureAccess(featureType, resourceId) {
+    if (isPremiumActive()) return { allowed: true };
+
+    if (featureType === 'lesson') {
+      const lid = Number(resourceId) || 1;
+      if (lid <= 3) return { allowed: true };
+      if (lid > FREE_MAX_LESSON_ID) {
+        return {
+          allowed: false,
+          reason: `გაკვეთილი ${lid} ხელმისაწვდომია Deutsch A1 Premium (5 ₾ / თვეში) გამოწერით.`
+        };
+      }
+      return consumeFreeAction().allowed
+        ? { allowed: true }
+        : { allowed: false, reason: 'დღიური უფასო ლიმიტი (20/20) ამოიწურა. გაააქტიურეთ Premium (5 ₾/თვე) ულიმიტო სწავლისთვის!' };
+    }
+
+    if (featureType === 'exam') {
+      return {
+        allowed: false,
+        reason: 'შემაჯამებელი A1 გამოცდა და სერტიფიკატი ხელმისაწვდომია Premium (5 ₾ / თვეში) პაკეტში.'
+      };
+    }
+
+    if (featureType === 'drill') {
+      const res = consumeFreeAction();
+      if (!res.allowed) {
+        return {
+          allowed: false,
+          reason: 'დღიური უფასო ლიმიტი (20 მოქმედება) ამოიწურა. გადადით Premium-ზე (5 ₾ / თვეში)!'
+        };
+      }
+      return { allowed: true };
+    }
+
+    return { allowed: true };
+  }
+
   function getSubscriptionSummary() {
     const sub = loadSubscription();
     const active = isPremiumActive();
@@ -101,6 +140,7 @@
     return {
       plan: PLAN,
       active,
+      freeMaxLesson: FREE_MAX_LESSON_ID,
       expiresAt: sub.expiresAt,
       expiresFormatted: sub.expiresAt ? new Date(sub.expiresAt).toLocaleDateString('ka-GE') : null,
       dailyLimit: DAILY_FREE_LIMIT,
@@ -111,19 +151,20 @@
   }
 
   async function subscribeMonthly() {
-    // Native StoreKit / Google Play Billing hook when wrapped in Capacitor
-    if (global.CapacitorBilling && typeof global.CapacitorBilling.purchase === 'function') {
-      const ok = await global.CapacitorBilling.purchase(PLAN.id);
-      if (ok) {
-        const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000;
-        saveSubscription({ active: true, expiresAt: nextMonth, source: 'native-store' });
-        syncAdVisibility();
-        return { ok: true, mode: 'native' };
+    if (isNativeApp()) {
+      if (global.CapacitorBilling && typeof global.CapacitorBilling.purchase === 'function') {
+        const ok = await global.CapacitorBilling.purchase(PLAN.id);
+        if (ok) {
+          const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000;
+          saveSubscription({ active: true, expiresAt: nextMonth, source: 'native-store' });
+          syncAdVisibility();
+          return { ok: true, mode: 'native' };
+        }
       }
-      return { ok: false, mode: 'native' };
+      return { ok: false, mode: 'native-required' };
     }
 
-    // Web/preview mode activation (for testing UX before Capacitor store build)
+    // Web preview checkout simulation (clearly marked when outside App Store / Google Play)
     const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000;
     saveSubscription({ active: true, expiresAt: nextMonth, source: 'web-preview' });
     syncAdVisibility();
@@ -178,10 +219,10 @@
       <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
           <span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-black uppercase">AD</span>
-          <span>უფასო რეჟიმი • დღიური ლიმიტი: <strong>${remaining}/${DAILY_FREE_LIMIT}</strong></span>
+          <span>უფასო რეჟიმი (გაკვეთილები 1–5) • დღიური ლიმიტი: <strong>${remaining}/${DAILY_FREE_LIMIT}</strong></span>
         </div>
         <button onclick="window.DeutschApp && window.DeutschApp.openProModal()" class="px-3 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-[11px] transition">
-          💎 Premium (5 ₾/თვე) — რეკლამის გარეშე
+          💎 Premium (5 ₾/თვე) — სრული წვდომა & რეკლამის გარეშე
         </button>
       </div>
     `;
@@ -196,10 +237,12 @@
   global.DeutschBilling = {
     PLAN,
     DAILY_FREE_LIMIT,
+    FREE_MAX_LESSON_ID,
     isPremiumActive,
     shouldShowAds,
     getRemainingFreeActions,
     consumeFreeAction,
+    checkFeatureAccess,
     getSubscriptionSummary,
     subscribeMonthly,
     restorePurchases,

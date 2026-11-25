@@ -352,6 +352,7 @@
 
         updateDailyStreak(data);
       }
+      data.isPro = window.DeutschBilling ? window.DeutschBilling.isPremiumActive() : true;
       userData = data;
       return data;
     } catch (e) {
@@ -361,9 +362,26 @@
     }
   }
 
+  if (typeof window !== 'undefined' && window.DeutschCloudSync) {
+    window.DeutschCloudSync.recoverFromIndexedDBIfNeeded((recovered) => {
+      userData = Object.assign(getCleanDefaultUserData(), recovered);
+      updateHeaderStats();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl && state.currentTab === 'lessons') renderLessonsList(mainEl);
+      showToast('☁️ თქვენი სასწავლო პროგრესი ავტომატურად აღდგა სარეზერვო მეხსიერებიდან!');
+    });
+  }
+
   function saveUserData() {
     try {
+      if (window.DeutschBilling) {
+        userData.isPro = window.DeutschBilling.isPremiumActive();
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
+      if (window.DeutschCloudSync) {
+        window.DeutschCloudSync.mirrorToIndexedDB(userData);
+        window.DeutschCloudSync.pushToCloudEndpoint(userData);
+      }
       updateHeaderStats();
     } catch (e) {
       console.error('Failed to save user data:', e);
@@ -845,7 +863,19 @@
     }
   }
 
-  function speakGerman(text, buttonElement, onEndCallback, customRate) {
+  const MALE_SPEAKER_NAMES = new Set([
+    'arzt', 'dr. hoffmann', 'giorgi', 'klaus', 'luka', 'lukas',
+    'markus', 'passant', 'patient', 'thomas', 'tourist', 'verkäufer', 'vermieter',
+    'kellner', 'herr müller', 'herr schmidt', 'herr weber', 'rezeptionist'
+  ]);
+
+  function isMaleSpeakerName(speaker) {
+    if (!speaker) return false;
+    const low = String(speaker).trim().toLowerCase();
+    return MALE_SPEAKER_NAMES.has(low) || low.startsWith('herr ') || low.startsWith('dr. ');
+  }
+
+  function speakGerman(text, buttonElement, onEndCallback, customRate, voiceProfile) {
     stopActiveAudio();
     const myToken = currentSpeakToken;
     const cleanText = cleanGermanTtsKey(text);
@@ -858,8 +888,9 @@
     const requestedRate = (typeof customRate === 'number') ? customRate : Math.min(state.speechRate || 0.92, 0.95);
     const isSlowRequest = requestedRate <= 0.75;
     const mp3PlaybackSpeed = isSlowRequest ? 0.76 : 1.0;
+    const preferMale = voiceProfile === 'male' || (typeof voiceProfile === 'string' && isMaleSpeakerName(voiceProfile));
 
-    // Tier 1: Instant Studio Human Neural Audio Pack (de-DE-TanjaNeural)
+    // Tier 1: Instant Studio Multi-Speaker Neural Audio Pack (Female: TanjaNeural | Male: ChristophNeural)
     if (
       typeof window !== 'undefined' &&
       typeof Audio !== 'undefined' &&
@@ -876,6 +907,15 @@
           }
         }
       }
+
+      if (preferMale && window.DEUTSCH_MALE_AUDIO_SET && window.DEUTSCH_MALE_AUDIO_SET.has(clipHash)) {
+        const maleMp3Url = `./audio/tts/m_${clipHash}.mp3`;
+        playHtmlAudioUrl(maleMp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
+          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
+        });
+        return;
+      }
+
       if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
         const mp3Url = `./audio/tts/${clipHash}.mp3`;
         playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
@@ -1000,6 +1040,15 @@
         renderGrammarHandbook(content);
         break;
       case 'exam':
+        if (window.DeutschBilling && !window.DeutschBilling.isPremiumActive()) {
+          const gate = window.DeutschBilling.checkFeatureAccess('exam');
+          if (!gate.allowed) {
+            showToast('🔒 ' + gate.reason);
+            openProModal();
+            renderLessonsList(content);
+            return;
+          }
+        }
         renderExam(content);
         break;
       case 'profile':
@@ -1069,6 +1118,56 @@
           <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
           <div class="absolute right-10 top-10 text-8xl opacity-15 pointer-events-none select-none">🇩🇪</div>
         </div>
+
+        <!-- Guided Daily Study Path (Duolingo/Babbel-Style Single Next Action Coach) -->
+        ${(() => {
+          const completed = userData.completedLessons || [];
+          const nextLesson = lessons.find(l => !completed.includes(l.id)) || lessons[0];
+          const prog = (userData.lessonSkillProgress && userData.lessonSkillProgress[nextLesson.id]) || {};
+          let stepTitle = `გაკვეთილი ${nextLesson.id}: გრამატიკა და მაგალითები`;
+          let stepSub = 'დაიწყეთ 5-წუთიანი თეორიული ბლოკით და შეამოწმეთ გაგება';
+          let stepAction = `window.DeutschApp.openLesson(${nextLesson.id})`;
+          if (prog.grammarReviewed && !prog.vocabPracticed) {
+            stepTitle = `გაკვეთილი ${nextLesson.id}: ახალი სიტყვების ათვისება (SM-2)`;
+            stepSub = 'გაივარჯიშეთ ფლეშ-ბარათებით გრძელვადიანი მეხსიერებისთვის';
+            stepAction = `window.DeutschApp.trainLessonFlashcards(${nextLesson.id})`;
+          } else if (prog.grammarReviewed && prog.vocabPracticed && (!prog.mcPassed || !prog.fibPassed || !prog.lisPassed)) {
+            stepTitle = `გაკვეთილი ${nextLesson.id}: პრაქტიკული ტესტები & მოსმენა`;
+            stepSub = 'დაასრულეთ სავარჯიშოები გაკვეთილის სრულად ჩასაბარებლად';
+            stepAction = `window.DeutschApp.openLesson(${nextLesson.id}); setTimeout(function(){ window.DeutschApp.switchLessonSubtab('exercises'); }, 60)`;
+          } else if (completed.length >= 10 && !userData.examPassed) {
+            stepTitle = 'ფინალური ეტაპი: შემაჯამებელი A1 გამოცდა';
+            stepSub = '10-ივე გაკვეთილი დასრულებულია! შეამოწმეთ თქვენი A1 დონე';
+            stepAction = `window.DeutschApp.setTab('exam')`;
+          }
+          const dailyEarned = userData.dailyXpEarned || 0;
+          const dailyGoal = userData.dailyXpGoal || 50;
+          const goalPct = Math.min(100, Math.round((dailyEarned / dailyGoal) * 100));
+          return `
+            <div class="bg-white dark:bg-slate-800 border-2 border-blue-500/30 dark:border-blue-500/40 rounded-3xl p-5 md:p-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div class="space-y-1.5 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-[10px] font-black uppercase tracking-wider">
+                    🎯 თქვენი დღიური გზამკვლევი
+                  </span>
+                  <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    დღიური მიზანი: <strong class="text-blue-600 dark:text-blue-400">${dailyEarned} / ${dailyGoal} XP (${goalPct}%)</strong>
+                  </span>
+                </div>
+                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-white">${escapeHtml(stepTitle)}</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">${escapeHtml(stepSub)}</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0 w-full md:w-auto">
+                <button onclick="${stepAction}" class="w-full md:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                  <span>▶ გაგრძელება (5 წთ)</span>
+                </button>
+                <button onclick="window.DeutschApp.openCloudSyncModal()" class="px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs transition" title="ღრუბლოვანი სინქრონიზაცია">
+                  ☁️ Sync
+                </button>
+              </div>
+            </div>
+          `;
+        })()}
 
         <!-- Smart Daily SRS Review Queue (Stage 10) -->
         ${(() => {
@@ -1144,6 +1243,10 @@
               ${isCompleted ? `
                 <span class="bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
                   ✓ ჩაბარებულია (${score || 100}%)
+                </span>
+              ` : (window.DeutschBilling && !window.DeutschBilling.isPremiumActive() && l.id > window.DeutschBilling.FREE_MAX_LESSON_ID) ? `
+                <span class="bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full flex items-center gap-1">
+                  🔒 PRO (5 ₾/თვე)
                 </span>
               ` : `
                 <span class="bg-slate-100 dark:bg-slate-700 text-slate-500 text-xs font-bold px-3 py-1 rounded-full">
@@ -1423,14 +1526,15 @@
         const lineId = `dlg-line-${dIdx}-${lIdx}`;
         state.dialogueAllLines.push({ line, id: lineId });
         const isEven = lIdx % 2 === 0;
+        const maleSpk = isMaleSpeakerName(line.speaker);
 
         html += `
           <div id="${lineId}" class="p-3.5 rounded-xl transition-all duration-200 ${isEven ? 'bg-blue-50/70 dark:bg-slate-700/30' : 'bg-slate-50 dark:bg-slate-700/20'} border border-slate-100 dark:border-slate-700">
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-black uppercase tracking-wider text-blue-700 dark:text-blue-400 flex items-center gap-1.5">
-                <span>👤</span> ${escapeHtml(line.speaker)}
+              <span class="text-xs font-black uppercase tracking-wider ${maleSpk ? 'text-indigo-700 dark:text-indigo-300' : 'text-rose-700 dark:text-rose-300'} flex items-center gap-1.5">
+                <span>${maleSpk ? '👨' : '👩'}</span> ${escapeHtml(line.speaker)}
               </span>
-              <button onclick="window.DeutschApp.speak('${line.text_de.replace(/'/g, "\\'")}', this)" class="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg shadow-sm border border-slate-200 dark:border-slate-600 transition">
+              <button onclick="window.DeutschApp.speakForSpeaker('${line.text_de.replace(/'/g, "\\'")}', '${(line.speaker || '').replace(/'/g, "\\'")}', this)" class="text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-blue-600 flex items-center gap-1 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg shadow-sm border border-slate-200 dark:border-slate-600 transition">
                 <span>🔊 მოუსმინე</span>
               </button>
             </div>
@@ -1684,7 +1788,7 @@
       state.dialogueTimer = setTimeout(() => {
         playNextDialogueLine(lesson);
       }, 700);
-    });
+    }, undefined, currentItem.line.speaker);
   }
 
   function stopSequentialDialogue() {
@@ -2274,17 +2378,33 @@
 
     filtered.forEach(w => {
       let badgeClass = 'bg-slate-100 text-slate-700';
-      if (w.gender === 'm') badgeClass = 'badge-der';
-      else if (w.gender === 'f') badgeClass = 'badge-die';
-      else if (w.gender === 'n') badgeClass = 'badge-das';
-      else if (w.gender === 'pl') badgeClass = 'badge-pl';
+      let genderAccent = 'border-slate-200 dark:border-slate-700';
+      let genderDot = '📘';
+      if (w.gender === 'm') {
+        badgeClass = 'badge-der';
+        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-blue-500';
+        genderDot = '🟦';
+      } else if (w.gender === 'f') {
+        badgeClass = 'badge-die';
+        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-rose-500';
+        genderDot = '🟥';
+      } else if (w.gender === 'n') {
+        badgeClass = 'badge-das';
+        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-emerald-500';
+        genderDot = '🟩';
+      } else if (w.gender === 'pl') {
+        badgeClass = 'badge-pl';
+        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-amber-500';
+        genderDot = '🟨';
+      }
 
       const isFav = (userData.favoriteWords || []).includes(w.id);
 
       html += `
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 hover:shadow-md transition flex items-start justify-between gap-4">
+        <div class="bg-white dark:bg-slate-800 border ${genderAccent} rounded-2xl p-4 hover:shadow-md transition flex items-start justify-between gap-4">
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs select-none" title="სქესის ვიზუალური კოდი">${genderDot}</span>
               ${w.article ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-md ${badgeClass}">${escapeHtml(w.article)}</span>` : ''}
               <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${escapeHtml(w.word)}</h3>
               ${w.plural ? `<span class="text-xs text-slate-400 font-normal">(${escapeHtml(w.plural)})</span>` : ''}
@@ -4047,7 +4167,7 @@ ${escapeHtml(item.text_de)}
                   <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl rounded-tl-sm p-3.5 shadow-sm space-y-2">
                     <p class="text-sm font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHtml(h.partner_de)}</p>
                     <div class="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700">
-                      <button onclick="window.DeutschApp.speak('${h.partner_de.replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold transition flex items-center gap-1" title="მოსმენა">
+                      <button onclick="window.DeutschApp.speakForSpeaker('${h.partner_de.replace(/'/g, "\\'")}', '${(sc.partner_name || '').replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold transition flex items-center gap-1" title="მოსმენა">
                         <span>🔊 მოუსმინე</span>
                       </button>
                       <button onclick="window.DeutschApp.toggleRoleplayTranslation('hist_${hIdx}')" class="px-2 py-1 rounded-lg text-xs font-bold text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition">
@@ -4094,7 +4214,7 @@ ${escapeHtml(item.text_de)}
                   <div class="bg-white dark:bg-slate-800 border-2 border-purple-200 dark:border-purple-800/60 rounded-2xl rounded-tl-sm p-3.5 shadow-sm space-y-2">
                     <p class="text-sm font-bold text-slate-900 dark:text-white leading-relaxed">${escapeHtml(curStep.partner_de)}</p>
                     <div class="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700">
-                      <button onclick="window.DeutschApp.speak('${curStep.partner_de.replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold transition flex items-center gap-1" title="მოსმენა">
+                      <button onclick="window.DeutschApp.speakForSpeaker('${curStep.partner_de.replace(/'/g, "\\'")}', '${(sc.partner_name || '').replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-purple-600 text-xs font-bold transition flex items-center gap-1" title="მოსმენა">
                         <span>🔊 მოუსმინე</span>
                       </button>
                       <button onclick="window.DeutschApp.toggleRoleplayTranslation('cur_${state.roleplayStep}')" class="px-2 py-1 rounded-lg text-xs font-bold text-purple-600 dark:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition">
@@ -4842,12 +4962,16 @@ ${escapeHtml(item.text_de)}
               </button>
               <span class="text-[11px] text-blue-900 dark:text-blue-200 font-bold">Standard Deutsch • გერმანული წარმოთქმა</span>
             </div>
-            <button type="button" onclick="window.DeutschApp.toggleAudioTranscript(${q.id})" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">
-              👁️ ტრანსკრიპტი
-            </button>
+            ${state.examSubmitted ? `
+              <button type="button" onclick="window.DeutschApp.toggleAudioTranscript(${q.id})" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                👁️ ტრანსკრიპტი (განხილვა)
+              </button>
+            ` : `
+              <span class="text-[11px] font-bold text-slate-400">🔒 ტრანსკრიპტი გაიხსნება ჩაბარების შემდეგ</span>
+            `}
           </div>
           <div id="audio-transcript-${q.id}" class="hidden p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-700 dark:text-slate-300 mb-3 font-mono">
-            „${escapeHtml(q.audio_text || '')}“
+            ${state.examSubmitted ? `„${escapeHtml(q.audio_text || '')}“` : '🔒 საგამოცდო რეჟიმში ტრანსკრიპტი დამალულია.'}
           </div>
         `;
       } else if (q.module === 'lesen') {
@@ -5342,9 +5466,14 @@ ${escapeHtml(item.text_de)}
               </div>
             </div>
 
-            <button onclick="window.DeutschApp.openProModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs shadow-md transition hover:scale-105 active:scale-95">
-              💎 რეჟიმის მართვა
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="window.DeutschApp.openCloudSyncModal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-md transition active:scale-95">
+                ☁️ Cloud Sync & ანგარიში
+              </button>
+              <button onclick="window.DeutschApp.openProModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs shadow-md transition hover:scale-105 active:scale-95">
+                💎 რეჟიმის მართვა
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
@@ -5721,6 +5850,128 @@ ${escapeHtml(item.text_de)}
     if (container) container.innerHTML = '';
   }
 
+  // --- Cloud Account & Cross-Device Sync Modal ---
+  function openCloudSyncModal() {
+    const container = document.getElementById('modal-container');
+    if (!container) return;
+
+    const acc = window.DeutschCloudSync ? window.DeutschCloudSync.loadAccount() : { email: '', syncEndpoint: '', lastSyncedAt: null };
+    let syncCode = '';
+    try {
+      if (window.DeutschCloudSync) syncCode = window.DeutschCloudSync.encodeSyncCode(userData);
+    } catch (e) {}
+
+    container.innerHTML = `
+      <div class="modal-overlay animate-fadeIn" onclick="if(event.target===this) window.DeutschApp.closeProModal()">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl relative animate-popIn max-h-[90vh] overflow-y-auto space-y-5">
+          <button onclick="window.DeutschApp.closeProModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg">✕</button>
+
+          <div class="space-y-1">
+            <span class="inline-block px-3 py-1 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full text-xs font-black uppercase">
+              ☁️ ანგარიში & სინქრონიზაცია
+            </span>
+            <h2 class="text-2xl font-black text-slate-900 dark:text-white">პროგრესის დაცვა და გადატანა</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              თქვენი XP, სერია და SM-2 ბარათები ავტომატურად დუბლირდება IndexedDB-ში. დააკავშირეთ ანგარიში ან გადაიტანეთ პროგრესი ტელეფონსა და კომპიუტერს შორის 1 დაწკაპუნებით.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-700 space-y-3">
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+              📧 სასწავლო ელ-ფოსტა (პროფილის მიბმა)
+              <input id="cloud-email-input" type="email" value="${escapeHtml(acc.email || '')}" placeholder="name@example.com" class="mt-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-medium">
+            </label>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-200">
+              🔗 Cloud Sync Endpoint (არასავალდებულო — Firebase / Supabase REST URL)
+              <input id="cloud-endpoint-input" type="url" value="${escapeHtml(acc.syncEndpoint || '')}" placeholder="https://your-project.firebaseio.com/users/me.json" class="mt-1 w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-medium">
+            </label>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-400 font-bold">
+                ${acc.lastSyncedAt ? 'ბოლო სინქრონიზაცია: ' + escapeHtml(acc.lastSyncedAt) : '✓ IndexedDB ორმაგი დაცვა აქტიურია'}
+              </span>
+              <button onclick="window.DeutschApp.saveCloudAccountForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow transition">
+                შენახვა & სინქრონიზაცია
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-indigo-900 dark:text-indigo-200">📲 მოწყობილობებს შორის სწრაფი კოდი (DA1)</span>
+              <button onclick="window.DeutschApp.copyCloudSyncCode()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[11px] transition">
+                📋 კოდის კოპირება
+              </button>
+            </div>
+            <textarea id="cloud-export-code" readonly rows="2" class="w-full p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-600 dark:text-slate-300">${escapeHtml(syncCode)}</textarea>
+
+            <div class="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/40 space-y-2">
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200 block">სხვა მოწყობილობიდან კოდის ჩასმა:</span>
+              <div class="flex gap-2">
+                <input id="cloud-import-code" type="text" placeholder="ჩასვით DA1-... კოდი აქ" class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono">
+                <button onclick="window.DeutschApp.importCloudSyncCode()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">
+                  აღდგენა
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveCloudAccountForm() {
+    if (!window.DeutschCloudSync) return;
+    const emailEl = document.getElementById('cloud-email-input');
+    const epEl = document.getElementById('cloud-endpoint-input');
+    const acc = window.DeutschCloudSync.loadAccount();
+    acc.email = emailEl ? emailEl.value.trim() : '';
+    acc.syncEndpoint = epEl ? epEl.value.trim() : '';
+    window.DeutschCloudSync.saveAccount(acc);
+    await window.DeutschCloudSync.mirrorToIndexedDB(userData);
+    const res = await window.DeutschCloudSync.pushToCloudEndpoint(userData);
+    openCloudSyncModal();
+    if (res.synced) {
+      showToast('☁️ ღრუბლოვანი სინქრონიზაცია წარმატებით შესრულდა!');
+    } else {
+      showToast('✓ ანგარიში და ლოკალური IndexedDB სარეზერვო ასლი შენახულია!');
+    }
+  }
+
+  function copyCloudSyncCode() {
+    const el = document.getElementById('cloud-export-code');
+    if (!el) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.value).then(() => {
+        showToast('📋 სინქრონიზაციის კოდი დაკოპირებულია!');
+      }).catch(() => {
+        el.select();
+        showToast('მონიშნულია — დააკოპირეთ Cmd+C / Ctrl+C-ით');
+      });
+    } else {
+      el.select();
+      showToast('მონიშნულია — დააკოპირეთ Cmd+C / Ctrl+C-ით');
+    }
+  }
+
+  function importCloudSyncCode() {
+    if (!window.DeutschCloudSync) return;
+    const el = document.getElementById('cloud-import-code');
+    if (!el || !el.value.trim()) {
+      showToast('გთხოვთ ჩასვათ DA1-... სინქრონიზაციის კოდი.');
+      return;
+    }
+    try {
+      const imported = window.DeutschCloudSync.decodeSyncCode(el.value.trim());
+      userData = Object.assign(getCleanDefaultUserData(), imported);
+      saveUserData();
+      closeProModal();
+      setTab(state.currentTab || 'profile');
+      showToast('🎉 პროგრესი წარმატებით გადმოვიდა ამ მოწყობილობაზე!');
+    } catch (err) {
+      showToast('❌ ' + (err.message || 'არასწორი კოდი'));
+    }
+  }
+
   // --- Certificate Modal & Print Handlers (Stage 10 Part 4) ---
   function openCertificateModal() {
     let container = document.getElementById('modal-container');
@@ -5741,7 +5992,7 @@ ${escapeHtml(item.text_de)}
               <span class="text-2xl">🎓</span>
               <div>
                 <h3 class="font-black text-base md:text-lg text-slate-900 dark:text-white">A1 დამამთავრებელი სერტიფიკატი</h3>
-                <p class="text-xs text-slate-500">ოფიციალური აკადემიური დოკუმენტი (CEFR A1)</p>
+                <p class="text-xs text-slate-500">კურსის დასრულების სასწავლო დოკუმენტი (CEFR A1 პროგრამა)</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -5782,6 +6033,9 @@ ${escapeHtml(item.text_de)}
     setTab,
     speak: speakGerman,
     speakGerman: speakGerman,
+    speakForSpeaker: function (text, speaker, btn) {
+      speakGerman(text, btn, undefined, undefined, speaker);
+    },
     hashGermanTtsKey,
     cleanGermanTtsKey,
     recordSkillProgress,
@@ -5799,15 +6053,27 @@ ${escapeHtml(item.text_de)}
       speakNormal(text, btn);
     },
 
-    // Pro Modal & Subscriptions
+    // Pro Modal, Cloud Sync & Subscriptions
     openProModal,
     closeProModal,
+    openCloudSyncModal,
+    saveCloudAccountForm,
+    copyCloudSyncCode,
+    importCloudSyncCode,
     subscribePremium,
     restorePremiumPurchases,
     resetFreeTierPreview,
 
     // Lessons
     openLesson: function (id) {
+      if (window.DeutschBilling && !window.DeutschBilling.isPremiumActive()) {
+        const gate = window.DeutschBilling.checkFeatureAccess('lesson', id);
+        if (!gate.allowed) {
+          showToast('🔒 ' + gate.reason);
+          openProModal();
+          return;
+        }
+      }
       state.selectedLessonId = id;
       setTab('lesson-detail');
     },
@@ -6614,6 +6880,41 @@ ${escapeHtml(item.text_de)}
         return;
       }
 
+      // Real German Bureaucratic Form Validation (blocks gibberish / keyboard mashing)
+      for (let i = 0; i < requiredFields.length; i++) {
+        const f = requiredFields[i];
+        const val = String(state.labSchreibenFormInputs[f.id] || '').trim();
+        const fid = (f.id || '').toLowerCase();
+        const flabel = (f.label_de || '').toLowerCase();
+
+        if (/[ა-ჰа-яё]/i.test(val)) {
+          showToast(`ველში „${f.label_de}“ გთხოვთ ჩაწეროთ ლათინური/გერმანული ასოებით.`);
+          return;
+        }
+        if (fid.includes('email') || flabel.includes('e-mail') || flabel.includes('mail')) {
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+            showToast(`გთხოვთ შეიყვანოთ სწორი E-Mail მისამართი (${f.label_de}).`);
+            return;
+          }
+        } else if (fid === 'plz' || fid === 'postleitzahl') {
+          if (!/^\d{4,5}$/.test(val)) {
+            showToast(`საფოსტო ინდექსი (PLZ) უნდა შედგებოდეს 4 ან 5 ციფრისგან.`);
+            return;
+          }
+        } else if (fid.includes('geburt') || fid.includes('datum') || flabel.includes('geburt') || flabel.includes('datum')) {
+          if (!/\d/.test(val) || val.length < 4) {
+            showToast(`გთხოვთ მიუთითოთ სწორი თარიღი ციფრებით (${f.label_de}).`);
+            return;
+          }
+        } else {
+          // Reject repeated single-character mashing like "zzzzz" or pure numbers in text fields
+          if (val.length < 2 || /^(.)\1{2,}$/i.test(val)) {
+            showToast(`ველი „${f.label_de}“ შეიცავს არასწორ ტექსტს. გთხოვთ შეავსოთ რეალური მონაცემით.`);
+            return;
+          }
+        }
+      }
+
       state.labSchreibenFormSubmitted = true;
       userData.labScores = userData.labScores || {};
       userData.labScores.schreiben = userData.labScores.schreiben || {};
@@ -6635,6 +6936,31 @@ ${escapeHtml(item.text_de)}
 
       if (wordsCount < minWords) {
         showToast(`გთხოვთ დაწეროთ მინიმუმ ${minWords} სიტყვა სანიმუშო პასუხის ნახვამდე (ამჟამად: ${wordsCount})`);
+        return;
+      }
+
+      // Real German Writing Linguistic Check (blocks repeated-word spam, non-Latin script, and gibberish)
+      const rawText = state.labSchreibenText.trim();
+      if (/[ა-ჰа-яё]/i.test(rawText)) {
+        showToast('გთხოვთ დაწეროთ წერილი გერმანულ ენაზე (ლათინური ასოებით).');
+        return;
+      }
+      const cleanTokens = (rawText.toLowerCase().match(/[a-zäöüß]+/gi) || []);
+      const uniqueTokens = new Set(cleanTokens.map(t => t.toLowerCase()));
+      if (cleanTokens.length < Math.max(8, Math.floor(minWords * 0.7)) || (uniqueTokens.size / Math.max(1, cleanTokens.length)) < 0.48) {
+        showToast('ტექსტი შეიცავს განმეორებით ან არაბუნებრივ სიტყვებს. გთხოვთ დაწეროთ სრულფასოვანი გერმანული წინადადებები.');
+        return;
+      }
+      const germanMarkers = new Set([
+        'ich', 'du', 'sie', 'wir', 'ihr', 'er', 'es', 'mein', 'meine', 'dein', 'deine', 'ihre',
+        'und', 'oder', 'aber', 'denn', 'weil', 'dass', 'mit', 'am', 'um', 'in', 'im', 'an', 'auf', 'für', 'zu', 'zum', 'zur', 'von', 'nach', 'bei',
+        'bin', 'bist', 'ist', 'sind', 'habe', 'hast', 'hat', 'haben', 'komme', 'lade', 'möchte', 'kann', 'können', 'muss', 'bitte', 'danke',
+        'hallo', 'liebe', 'lieber', 'sehr', 'geehrte', 'geehrter', 'viele', 'grüße', 'uhr', 'tag', 'nicht', 'ein', 'eine', 'der', 'die', 'das', 'den', 'dem'
+      ]);
+      let germanHits = 0;
+      uniqueTokens.forEach(tok => { if (germanMarkers.has(tok)) germanHits += 1; });
+      if (germanHits < 2 || !/[.!?]/.test(rawText)) {
+        showToast('გთხოვთ გამოიყენოთ გამართული გერმანული წინადადებები და სასვენი ნიშნები (. ! ?).');
         return;
       }
 
@@ -6849,14 +7175,44 @@ ${escapeHtml(item.text_de)}
           const targetWords = cleanTarget.split(/\s+/).filter(Boolean);
           const spokenWords = cleanSpoken.split(/\s+/).filter(Boolean);
 
-          let matched = 0;
+          // Phonetic Levenshtein similarity + strict forward word-order cursor
+          function wordSimilarity(a, b) {
+            if (a === b) return 1;
+            const la = a.length, lb = b.length;
+            if (!la || !lb) return 0;
+            const dp = Array.from({ length: la + 1 }, (_, i) => [i]);
+            for (let j = 1; j <= lb; j++) dp[0][j] = j;
+            for (let i = 1; i <= la; i++) {
+              for (let j = 1; j <= lb; j++) {
+                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+              }
+            }
+            return 1 - dp[la][lb] / Math.max(la, lb);
+          }
+
+          let weightedSum = 0;
+          let searchStart = 0;
           const wordStatus = targetWords.map(tw => {
-            const isMatch = spokenWords.includes(tw);
-            if (isMatch) matched += 1;
+            let bestSim = 0;
+            let bestIdx = -1;
+            for (let sIdx = searchStart; sIdx < spokenWords.length; sIdx++) {
+              const sim = wordSimilarity(tw, spokenWords[sIdx]);
+              if (sim > bestSim) {
+                bestSim = sim;
+                bestIdx = sIdx;
+              }
+              if (sim === 1) break;
+            }
+            const isMatch = bestSim >= 0.78;
+            if (isMatch && bestIdx >= searchStart) {
+              searchStart = bestIdx + 1;
+              weightedSum += bestSim;
+            }
             return { word: tw, matched: isMatch };
           });
 
-          const score = targetWords.length > 0 ? Math.round((matched / targetWords.length) * 100) : 0;
+          const score = targetWords.length > 0 ? Math.round((weightedSum / targetWords.length) * 100) : 0;
           const passed = score >= 70;
 
           state.speechEvalResults[phraseId] = {
@@ -6967,7 +7323,7 @@ ${escapeHtml(item.text_de)}
         playChime('click');
         const nextStep = sc.steps[state.roleplayStep];
         if (nextStep && nextStep.partner_de) {
-          speakGerman(nextStep.partner_de);
+          speakGerman(nextStep.partner_de, null, undefined, undefined, sc.partner_name);
         }
       }
 
@@ -6990,7 +7346,7 @@ ${escapeHtml(item.text_de)}
 
       const sc = scenarios[state.labRoleplayIndex];
       if (sc && sc.steps && sc.steps[0] && sc.steps[0].partner_de) {
-        speakGerman(sc.steps[0].partner_de);
+        speakGerman(sc.steps[0].partner_de, null, undefined, undefined, sc.partner_name);
       }
       renderLanguageLabs(document.getElementById('main-content'));
     },
@@ -7006,7 +7362,7 @@ ${escapeHtml(item.text_de)}
 
       const sc = scenarios[state.labRoleplayIndex % scenarios.length];
       if (sc && sc.steps && sc.steps[0] && sc.steps[0].partner_de) {
-        speakGerman(sc.steps[0].partner_de);
+        speakGerman(sc.steps[0].partner_de, null, undefined, undefined, sc.partner_name);
       }
       renderLanguageLabs(document.getElementById('main-content'));
     },

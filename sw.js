@@ -1,11 +1,12 @@
 // Deutsch A1 - Offline Service Worker (v11 - Mobile & Subpath Ready)
-const CACHE_NAME = 'deutsch-a1-cache-v12';
+const CACHE_NAME = 'deutsch-a1-cache-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/style.css',
   './js/data.js',
   './js/audio_manifest.js',
+  './js/cloud_sync.js',
   './js/monetization.js',
   './js/app.js',
   './manifest.json',
