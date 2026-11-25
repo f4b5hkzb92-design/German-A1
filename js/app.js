@@ -574,63 +574,67 @@
     return dueWords;
   }
 
-  // --- Web Audio API Chimes (Pure Native Acoustics) ---
+  // --- Gentle Warm Acoustic Chimes (Shared Context + Low-Pass Soft Envelope) ---
+  let sharedAudioCtx = null;
+
+  function getGentleAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+      sharedAudioCtx = new AudioCtx();
+    }
+    if (sharedAudioCtx.state === 'suspended' && typeof sharedAudioCtx.resume === 'function') {
+      sharedAudioCtx.resume().catch(() => {});
+    }
+    return sharedAudioCtx;
+  }
+
+  function scheduleWarmNote(ctx, freq, startTime, duration, peakGain, endFreq) {
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, startTime);
+    if (endFreq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration * 0.85);
+    }
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1450, startTime);
+    filter.Q.setValueAtTime(0.7, startTime);
+
+    // Smooth 18ms attack eliminates digital clicks; warm exponential release feels acoustic
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(peakGain, startTime + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
   function playChime(type) {
     try {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) return;
-      const ctx = new AudioContext();
+      const ctx = getGentleAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
 
       if (type === 'success') {
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
-        osc2.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
-
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc1.start(ctx.currentTime);
-        osc1.stop(ctx.currentTime + 0.12);
-        osc2.start(ctx.currentTime + 0.1);
-        osc2.stop(ctx.currentTime + 0.35);
+        // Soft warm marimba fifth (F4 -> A4 -> C5)
+        scheduleWarmNote(ctx, 349.23, now, 0.24, 0.055);
+        scheduleWarmNote(ctx, 440.00, now + 0.085, 0.30, 0.065);
       } else if (type === 'wrong') {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(260, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.25);
-
-        gain.gain.setValueAtTime(0.15, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-
-        osc.start(ctx.currentTime);
-        osc.stop(ctx.currentTime + 0.3);
-      } else if (type === 'fanfare') {
-        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        // Gentle muted wooden nudge (E4 -> C#4, low volume, zero harsh buzz)
+        scheduleWarmNote(ctx, 329.63, now, 0.22, 0.042, 277.18);
+      } else if (type === 'fanfare' || type === 'levelup') {
+        // Soft warm harp arpeggio (F4 - A4 - C5 - F5)
+        const notes = [349.23, 440.00, 523.25, 698.46];
         notes.forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.1);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.1);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.1 + 0.35);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.1);
-          osc.stop(ctx.currentTime + i * 0.1 + 0.35);
+          scheduleWarmNote(ctx, freq, now + i * 0.095, 0.42, 0.058);
         });
       }
     } catch (e) {
@@ -638,23 +642,48 @@
     }
   }
 
-  // --- Neural Piper TTS + Web Speech Audio Engine ---
+  // --- Studio Human Neural German Audio + Patched Piper WASM + Gentle Speech Fallback ---
   let cachedGermanVoice = null;
   let piperSession = null;
   let piperInitPromise = null;
   let piperFailed = false;
-  let currentPiperAudio = null;
+  let currentActiveAudio = null;
   let currentSpeakToken = 0;
   const piperAudioCache = new Map();
 
+  function cleanGermanTtsKey(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/[()]/g, '')
+      .replace(/,\s*-[a-zäöüß]+/gi, '')
+      .replace(/•/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function hashGermanTtsKey(str) {
+    let h1 = 0x811c9dc5 | 0;
+    let h2 = 0x9e3779b9 | 0;
+    for (let i = 0; i < str.length; i++) {
+      const u = str.charCodeAt(i);
+      h1 ^= u;
+      h1 = Math.imul(h1, 0x01000193);
+      h2 ^= ((u + 0x9e37) >>> 0);
+      h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    const hex1 = (h1 >>> 0).toString(16).padStart(8, '0');
+    const hex2 = (h2 >>> 0).toString(16).padStart(8, '0');
+    return hex1 + hex2;
+  }
+
   function stopActiveAudio() {
     currentSpeakToken++;
-    if (currentPiperAudio) {
+    if (currentActiveAudio) {
       try {
-        currentPiperAudio.pause();
-        currentPiperAudio.currentTime = 0;
+        currentActiveAudio.pause();
+        currentActiveAudio.currentTime = 0;
       } catch (e) {}
-      currentPiperAudio = null;
+      currentActiveAudio = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
@@ -669,12 +698,28 @@
 
     piperInitPromise = (async () => {
       try {
+        const ortMod = await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/wasm/+esm');
+        const ort = ortMod.default || ortMod;
+        if (ort && ort.env && ort.env.wasm) {
+          ort.env.wasm.numThreads = (window.crossOriginIsolated && navigator.hardwareConcurrency)
+            ? Math.min(navigator.hardwareConcurrency, 4)
+            : 1;
+          ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/';
+        }
+
         const piperMod = await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web/+esm');
         const session = await piperMod.TtsSession.create({
-          voiceId: 'de_DE-kerstin-low'
+          voiceId: 'de_DE-kerstin-low',
+          wasmPaths: {
+            onnxWasm: 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.27.0/dist/',
+            piperWasm: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm',
+            piperData: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data'
+          }
         });
+        if (ort && ort.env && ort.env.wasm && !window.crossOriginIsolated) {
+          ort.env.wasm.numThreads = 1;
+        }
         piperSession = session;
-        showToast('🧠 ნეირონული გერმანული ხმა (Piper Kerstin) მზადაა!');
         return session;
       } catch (err) {
         piperFailed = true;
@@ -683,10 +728,6 @@
     })();
 
     return piperInitPromise;
-  }
-
-  if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    setTimeout(() => { initPiperNeuralVoice(); }, 1500);
   }
 
   function pickBestGermanVoice() {
@@ -699,7 +740,6 @@
     );
     if (deVoices.length === 0) return null;
 
-    // Exclude legacy macOS Eloquence / robotic novelty voices
     const roboticPattern = /\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|kathy|organ|superstar|trinoids|whisper|wobble|zarvox|espeak)\b/i;
 
     function scoreVoice(v) {
@@ -708,12 +748,12 @@
 
       let score = 0;
       if (v.lang.toLowerCase() === 'de-de') score += 20;
+      if (name.includes('tanja') || name.includes('seraphina') || name.includes('katja') || name.includes('amala')) score += 140;
       if (name.includes('google deutsch')) score += 120;
-      if (name.includes('natural') || name.includes('online') || name.includes('neural')) score += 100;
-      if (name.includes('premium') || name.includes('enhanced')) score += 80;
-      if (/(katja|amala|seraphina|petra|helena|marlene|vicki|hedda|claire|anna)/i.test(name)) score += 70;
-      if (name.includes('anna')) score += 25;
-      if (!v.localService) score += 30; // Network/cloud neural voices sound much more human
+      if (name.includes('natural') || name.includes('online') || name.includes('neural')) score += 110;
+      if (name.includes('siri') || name.includes('premium') || name.includes('enhanced')) score += 90;
+      if (/(petra|helena|marlene|vicki|hedda|claire|anna)/i.test(name)) score += 60;
+      if (!v.localService) score += 35;
       return score;
     }
 
@@ -738,8 +778,9 @@
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = 'de-DE';
-    utterance.rate = rate;
-    utterance.pitch = 1.02;
+    utterance.rate = Math.max(0.62, Math.min(rate || 0.88, 0.95));
+    utterance.pitch = 0.97;
+    utterance.volume = 0.88;
 
     const deVoice = cachedGermanVoice || pickBestGermanVoice();
     if (deVoice) utterance.voice = deVoice;
@@ -766,90 +807,126 @@
     window.speechSynthesis.speak(utterance);
   }
 
+  function playHtmlAudioUrl(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback) {
+    if (myToken !== currentSpeakToken) {
+      if (buttonElement) buttonElement.classList.remove('speaking-active');
+      return;
+    }
+    const audio = new Audio(url);
+    audio.volume = 0.92;
+    if ('preservesPitch' in audio) audio.preservesPitch = true;
+    if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = true;
+    if ('mozPreservesPitch' in audio) audio.mozPreservesPitch = true;
+    audio.playbackRate = playbackSpeed;
+    currentActiveAudio = audio;
+
+    if (buttonElement) buttonElement.classList.add('speaking-active');
+
+    const finish = () => {
+      if (currentActiveAudio === audio) currentActiveAudio = null;
+      if (buttonElement) buttonElement.classList.remove('speaking-active');
+      if (onEndCallback) onEndCallback();
+    };
+
+    audio.onended = finish;
+    audio.onerror = () => {
+      if (currentActiveAudio === audio) currentActiveAudio = null;
+      if (buttonElement) buttonElement.classList.remove('speaking-active');
+      if (onFallback) onFallback();
+    };
+
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (currentActiveAudio === audio) currentActiveAudio = null;
+        if (buttonElement) buttonElement.classList.remove('speaking-active');
+        if (onFallback) onFallback();
+      });
+    }
+  }
+
   function speakGerman(text, buttonElement, onEndCallback, customRate) {
     stopActiveAudio();
     const myToken = currentSpeakToken;
-
-    const cleanText = text
-      .replace(/[()]/g, '')
-      .replace(/,\s*-[a-zäöüß]+/gi, '')
-      .replace(/•/g, '')
-      .trim();
+    const cleanText = cleanGermanTtsKey(text);
 
     if (!cleanText) {
       if (onEndCallback) onEndCallback();
       return;
     }
 
-    const rate = (typeof customRate === 'number') ? customRate : Math.min(state.speechRate || 0.92, 0.95);
+    const requestedRate = (typeof customRate === 'number') ? customRate : Math.min(state.speechRate || 0.92, 0.95);
+    const isSlowRequest = requestedRate <= 0.75;
+    const mp3PlaybackSpeed = isSlowRequest ? 0.76 : 1.0;
 
-    // Kick off Piper preload if not started yet
-    if (!piperSession && !piperFailed) {
-      initPiperNeuralVoice();
+    // Tier 1: Instant Studio Human Neural Audio Pack (de-DE-TanjaNeural)
+    if (
+      typeof window !== 'undefined' &&
+      typeof Audio !== 'undefined' &&
+      window.DEUTSCH_NEURAL_AUDIO_SET &&
+      typeof window.DEUTSCH_NEURAL_AUDIO_SET.has === 'function'
+    ) {
+      let clipHash = hashGermanTtsKey(cleanText);
+      if (!window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
+        const stripped = cleanText.replace(/[.!?]+$/, '').trim();
+        if (stripped && stripped !== cleanText) {
+          const altHash = hashGermanTtsKey(stripped);
+          if (window.DEUTSCH_NEURAL_AUDIO_SET.has(altHash)) {
+            clipHash = altHash;
+          }
+        }
+      }
+      if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
+        const mp3Url = `./audio/tts/${clipHash}.mp3`;
+        playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
+          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
+        });
+        return;
+      }
     }
 
-    // Use Piper Neural TTS when ready
-    if (piperSession && typeof Audio !== 'undefined') {
-      if (buttonElement) buttonElement.classList.add('speaking-active');
-
-      const playBlobUrl = (url) => {
-        if (myToken !== currentSpeakToken) {
-          if (buttonElement) buttonElement.classList.remove('speaking-active');
-          return;
-        }
-        const audio = new Audio(url);
-        audio.playbackRate = Math.max(0.6, Math.min(rate / 0.92, 1.35));
-        currentPiperAudio = audio;
-        const finish = () => {
-          if (currentPiperAudio === audio) currentPiperAudio = null;
-          if (buttonElement) buttonElement.classList.remove('speaking-active');
-          if (onEndCallback) onEndCallback();
-        };
-        audio.onended = finish;
-        audio.onerror = () => {
-          if (currentPiperAudio === audio) currentPiperAudio = null;
-          if (buttonElement) buttonElement.classList.remove('speaking-active');
-          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, rate);
-        };
-        audio.play().catch(() => {
-          if (buttonElement) buttonElement.classList.remove('speaking-active');
-          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, rate);
-        });
-      };
-
+    // Tier 2: Dynamic unlisted strings -> On-demand Patched Piper Neural WASM
+    if (typeof window !== 'undefined' && typeof Audio !== 'undefined' && !piperFailed) {
       if (piperAudioCache.has(cleanText)) {
-        playBlobUrl(piperAudioCache.get(cleanText));
+        playHtmlAudioUrl(piperAudioCache.get(cleanText), myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
+          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
+        });
         return;
       }
 
-      piperSession.predict(cleanText).then(wavBlob => {
-        if (myToken !== currentSpeakToken) {
+      if (piperSession) {
+        if (buttonElement) buttonElement.classList.add('speaking-active');
+        piperSession.predict(cleanText).then(wavBlob => {
+          if (myToken !== currentSpeakToken) {
+            if (buttonElement) buttonElement.classList.remove('speaking-active');
+            return;
+          }
+          const blobUrl = URL.createObjectURL(wavBlob);
+          piperAudioCache.set(cleanText, blobUrl);
+          playHtmlAudioUrl(blobUrl, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
+            speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
+          });
+        }).catch(() => {
           if (buttonElement) buttonElement.classList.remove('speaking-active');
-          return;
-        }
-        const url = URL.createObjectURL(wavBlob);
-        piperAudioCache.set(cleanText, url);
-        playBlobUrl(url);
-      }).catch(() => {
-        if (myToken !== currentSpeakToken) {
-          if (buttonElement) buttonElement.classList.remove('speaking-active');
-          return;
-        }
-        speakWithWebSpeech(cleanText, buttonElement, onEndCallback, rate);
-      });
-      return;
+          speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
+        });
+        return;
+      }
+
+      // Start Piper preload in background for future dynamic phrases, play gentle WebSpeech now
+      initPiperNeuralVoice();
     }
 
-    // Fallback to best browser voice while Piper downloads or in offline/test mode
-    speakWithWebSpeech(cleanText, buttonElement, onEndCallback, rate);
+    // Tier 3: Gentle tuned Web Speech fallback
+    speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
   }
 
   function speakSlow(text, buttonElement, onEndCallback) {
-    speakGerman(text, buttonElement, onEndCallback, 0.65);
+    speakGerman(text, buttonElement, onEndCallback, 0.70);
   }
 
   function speakNormal(text, buttonElement, onEndCallback) {
-    speakGerman(text, buttonElement, onEndCallback, 0.90);
+    speakGerman(text, buttonElement, onEndCallback, 0.92);
   }
 
   // --- Toast Notifications ---
@@ -4760,7 +4837,7 @@ ${escapeHtml(item.text_de)}
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 bg-blue-50/70 dark:bg-slate-700/50 rounded-2xl border border-blue-200 dark:border-blue-900/50 mb-3">
             <div class="flex items-center gap-3">
-              <button type="button" onclick="window.DeutschApp.speakGerman('${escapeHtml(q.audio_text || '')}')" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95">
+              <button type="button" onclick="window.DeutschApp.speak('${(q.audio_text || '').replace(/'/g, "\\'")}', this)" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-black text-xs rounded-xl shadow-md transition flex items-center gap-2 active:scale-95">
                 <span>🔊 მოუსმინე აუდიოს</span>
               </button>
               <span class="text-[11px] text-blue-900 dark:text-blue-200 font-bold">Standard Deutsch • გერმანული წარმოთქმა</span>
@@ -5704,6 +5781,9 @@ ${escapeHtml(item.text_de)}
     state,
     setTab,
     speak: speakGerman,
+    speakGerman: speakGerman,
+    hashGermanTtsKey,
+    cleanGermanTtsKey,
     recordSkillProgress,
     getLocalDateString,
     getCalendarDaysDiff,
