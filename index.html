@@ -161,6 +161,30 @@
   <!-- Freemium Ad Banner Slot (Hidden automatically for Premium subscribers) -->
   <div id="ad-banner-slot" class="bg-slate-100 dark:bg-slate-800/90 border-t border-slate-200 dark:border-slate-700 hidden"></div>
 
+  <!-- Thumb-Friendly Mobile Bottom Navigation Bar -->
+  <nav id="mobile-bottom-nav" aria-label="მობილური ნავიგაცია" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-700 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 text-[10px] font-extrabold no-print shadow-lg">
+    <button onclick="window.DeutschApp.setTab('lessons')" data-mobile-tab="lessons" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 dark:text-blue-400">
+      <span class="text-base leading-none mb-0.5">📚</span>
+      <span>გაკვ.</span>
+    </button>
+    <button onclick="window.DeutschApp.setTab('lexicon')" data-mobile-tab="lexicon" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">
+      <span class="text-base leading-none mb-0.5">📖</span>
+      <span>ლექს.</span>
+    </button>
+    <button onclick="window.DeutschApp.setTab('article-trainer')" data-mobile-tab="article-trainer" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">
+      <span class="text-base leading-none mb-0.5">🎯</span>
+      <span>ტრენ.</span>
+    </button>
+    <button onclick="window.DeutschApp.setTab('labs')" data-mobile-tab="labs" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">
+      <span class="text-base leading-none mb-0.5">🎙️</span>
+      <span>ლაბ.</span>
+    </button>
+    <button onclick="window.DeutschApp.setTab('profile')" data-mobile-tab="profile" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400">
+      <span class="text-base leading-none mb-0.5">👤</span>
+      <span>პროფ.</span>
+    </button>
+  </nav>
+
   <!-- Footer -->
   <footer class="mt-auto bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-8 transition-colors">
     <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
@@ -192,6 +216,7 @@
   <script src="js/audio_manifest.js"></script>
   <script src="js/cloud_sync.js"></script>
   <script src="js/monetization.js"></script>
+  <script src="js/pro_features.js"></script>
   <script src="js/app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

@@ -11,8 +11,40 @@
     title: 'Deutsch A1 Premium',
     priceGel: 5,
     priceLabel: '5 ₾ / თვეში',
-    periodLabel: 'ყოველთვიური გამოწერა'
+    periodLabel: 'ყოველთვიური გამოწერა',
+    // Set your Payze / TBC / BOG / LemonSqueezy / Stripe Payment Link here for live web checkout:
+    webCheckoutUrl: global.DEUTSCH_PAYMENT_LINK || ''
   };
+
+  function computeLicenseSignature(seedStr) {
+    let h = 0x811c9dc5 | 0;
+    const input = 'DEUTSCH_A1_5GEL_' + seedStr;
+    for (let i = 0; i < input.length; i++) {
+      h ^= input.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    return ((h >>> 0).toString(36).toUpperCase() + '000000').slice(0, 6);
+  }
+
+  function generateLicenseKey(seedStr) {
+    const cleanSeed = String(seedStr || 'USER').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'USER01';
+    return `DA1PRO-${cleanSeed}-${computeLicenseSignature(cleanSeed)}`;
+  }
+
+  function activateLicenseKey(rawKey) {
+    const parts = String(rawKey || '').trim().toUpperCase().split('-');
+    if (parts.length !== 3 || parts[0] !== 'DA1PRO') {
+      return { ok: false, error: 'არასწორი ფორმატი (მაგ: DA1PRO-XXXXXX-XXXXXX)' };
+    }
+    const expectedSig = computeLicenseSignature(parts[1]);
+    if (parts[2] !== expectedSig) {
+      return { ok: false, error: 'ლიცენზიის კოდი არასწორია ან ვადაგასულია.' };
+    }
+    const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000;
+    saveSubscription({ active: true, expiresAt: nextMonth, source: 'license-key' });
+    syncAdVisibility();
+    return { ok: true };
+  }
 
   function getTodayKey() {
     return new Date().toISOString().slice(0, 10);
@@ -164,7 +196,12 @@
       return { ok: false, mode: 'native-required' };
     }
 
-    // Web preview checkout simulation (clearly marked when outside App Store / Google Play)
+    if (PLAN.webCheckoutUrl && typeof global.open === 'function') {
+      global.open(PLAN.webCheckoutUrl, '_blank', 'noopener');
+      return { ok: false, mode: 'external-checkout' };
+    }
+
+    // Web preview checkout simulation (clearly marked when outside App Store / Google Play & no webCheckoutUrl set)
     const nextMonth = Date.now() + 30 * 24 * 60 * 60 * 1000;
     saveSubscription({ active: true, expiresAt: nextMonth, source: 'web-preview' });
     syncAdVisibility();
@@ -245,6 +282,8 @@
     checkFeatureAccess,
     getSubscriptionSummary,
     subscribeMonthly,
+    activateLicenseKey,
+    generateLicenseKey,
     restorePurchases,
     resetToFreeTier,
     syncAdVisibility,

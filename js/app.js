@@ -1006,6 +1006,18 @@
       }
     });
 
+    document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+      const active = btn.getAttribute('data-mobile-tab') === tabName ||
+        (tabName === 'lesson-detail' && btn.getAttribute('data-mobile-tab') === 'lessons');
+      if (active) {
+        btn.classList.add('text-blue-600', 'dark:text-blue-400');
+        btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+      } else {
+        btn.classList.remove('text-blue-600', 'dark:text-blue-400');
+        btn.classList.add('text-slate-500', 'dark:text-slate-400');
+      }
+    });
+
     const content = document.getElementById('main-content');
     if (!content) return;
     content.innerHTML = '';
@@ -1160,6 +1172,9 @@
               <div class="flex items-center gap-2.5 shrink-0 w-full md:w-auto">
                 <button onclick="${stepAction}" class="w-full md:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
                   <span>▶ გაგრძელება (5 წთ)</span>
+                </button>
+                <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPlacementModal()" class="px-3.5 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition" title="დონის განმსაზღვრელი ტესტი">
+                  🧭 დონის ტესტი
                 </button>
                 <button onclick="window.DeutschApp.openCloudSyncModal()" class="px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs transition" title="ღრუბლოვანი სინქრონიზაცია">
                   ☁️ Sync
@@ -1618,7 +1633,10 @@
             </div>
             <p class="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">${escapeHtml(w.georgian)}</p>
             ${w.example_de ? `
-              <p class="text-[10px] text-slate-400 italic mt-1 truncate">${escapeHtml(w.example_de)}</p>
+              <div class="flex items-center gap-1.5 mt-1">
+                <button onclick="window.DeutschApp.speak('${w.example_de.replace(/'/g, "\\'")}', this)" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-slate-800 text-blue-600 dark:text-blue-300 font-bold shrink-0" title="მაგალითის მოსმენა">🔊</button>
+                <p class="text-[10px] text-slate-400 italic truncate">${escapeHtml(w.example_de)}</p>
+              </div>
             ` : ''}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -2414,9 +2432,14 @@
             <p class="text-xs md:text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2">${escapeHtml(w.georgian)}</p>
 
             ${w.example_de ? `
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/30 text-xs space-y-0.5">
-                <p class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(w.example_de)}</p>
-                <p class="text-slate-500 italic text-[11px]">${escapeHtml(w.example_ka || '')}</p>
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/30 text-xs flex items-start justify-between gap-2">
+                <div class="space-y-0.5">
+                  <p class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(w.example_de)}</p>
+                  <p class="text-slate-500 italic text-[11px]">${escapeHtml(w.example_ka || '')}</p>
+                </div>
+                <button onclick="window.DeutschApp.speak('${w.example_de.replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 hover:bg-blue-50 text-xs shadow-sm shrink-0" title="მაგალითის მოსმენა">
+                  🔊
+                </button>
               </div>
             ` : ''}
           </div>
@@ -2486,7 +2509,10 @@
             <p class="text-xs text-slate-500">ინტერვალური გამეორება (Spaced Repetition)</p>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="window.DeutschApp.toggleFlashcardWriteMode()" class="px-3 py-2 rounded-xl text-xs font-black transition ${state.flashcardWriteMode ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
+              ✍️ წერის რეჟიმი
+            </button>
             <button onclick="window.DeutschApp.toggleFlashcardSRSMode()" class="px-3 py-2 rounded-xl text-xs font-black transition ${state.flashcardMode === 'srs' ? 'bg-purple-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
               🧠 SM-2 რიგი
             </button>
@@ -2567,9 +2593,12 @@
                     <h3 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white mb-4 text-center">${escapeHtml(current.georgian)}</h3>
 
                     ${current.example_de ? `
-                      <div class="p-3.5 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-blue-100 dark:border-slate-700 text-xs space-y-1 max-w-sm text-center">
+                      <div class="p-3.5 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-blue-100 dark:border-slate-700 text-xs space-y-1.5 max-w-sm text-center">
                         <p class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(current.example_de)}</p>
                         <p class="text-slate-500 italic text-[11px]">${escapeHtml(current.example_ka || '')}</p>
+                        <button onclick="event.stopPropagation(); window.DeutschApp.speak('${current.example_de.replace(/'/g, "\\'")}', this)" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold text-[11px]">
+                          🔊 მაგალითის მოსმენა
+                        </button>
                       </div>
                     ` : ''}
 
@@ -2577,6 +2606,24 @@
                   </div>
                 </div>
               </div>
+
+              ${state.flashcardWriteMode ? `
+                <div class="p-4 rounded-2xl bg-white dark:bg-slate-800 border-2 border-emerald-500/40 space-y-3 shadow-sm">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="text-slate-500">✍️ ჩაწერეთ გერმანულად: <strong class="text-slate-900 dark:text-white">${escapeHtml(current.georgian)}</strong></span>
+                    <div class="flex gap-1">
+                      ${['ä','ö','ü','ß'].map(ch => `<button type="button" onclick="window.DeutschApp.appendFlashcardWriteChar('${ch}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-bold">${ch}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="flashcard-write-input" type="text" value="${escapeHtml(state.flashcardWriteInput || '')}" oninput="window.DeutschApp.onFlashcardWriteInput(this.value)" onkeydown="if(event.key==='Enter') window.DeutschApp.submitFlashcardWrite()" placeholder="მაგ: ${current.article ? current.article + ' ...' : '...'}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="window.DeutschApp.submitFlashcardWrite()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow transition">
+                      შემოწმება ✓
+                    </button>
+                  </div>
+                  ${state.flashcardWriteFeedback ? `<div class="text-xs font-bold">${state.flashcardWriteFeedback}</div>` : ''}
+                </div>
+              ` : ''}
 
               <!-- Controls: SM-2 Weighted Rating -->
               <div class="grid grid-cols-3 gap-3">
@@ -4378,7 +4425,7 @@ ${escapeHtml(item.text_de)}
               <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 shadow-sm space-y-3">
                 <div class="flex items-start justify-between gap-4">
                   <p class="text-base font-bold text-slate-800 dark:text-slate-100 leading-relaxed">
-                    ${escapeHtml(p.de)}
+                    ${window.DeutschProFeatures ? window.DeutschProFeatures.renderInteractiveStoryText(p.de) : escapeHtml(p.de)}
                   </p>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <button onclick="window.DeutschApp.speak('${p.de.replace(/'/g, "\\'")}', this)" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 text-xs transition" title="1.0x მოსმენა">
@@ -4866,6 +4913,86 @@ ${escapeHtml(item.text_de)}
             </table>
           </div>
         </div>
+
+        <!-- 5. Possessive Articles Table (mein, dein, sein, ihr, Ihr) -->
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
+          <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="text-indigo-600">🔑</span> კუთვნილებითი ნაცვალსახელები (Possessivartikel: Nominativ & Akkusativ)
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="grammar-table text-xs md:text-sm">
+              <thead>
+                <tr>
+                  <th>პირი</th>
+                  <th>Maskulin (der) / Neutrum (das)</th>
+                  <th>Feminin (die) / Plural</th>
+                  <th>Akkusativ Maskulin (den)</th>
+                  <th>ქართული მნიშვნელობა</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-bold">ich</td><td>mein</td><td>meine</td><td class="font-bold text-blue-600">meinen</td><td>ჩემი</td></tr>
+                <tr><td class="font-bold">du</td><td>dein</td><td>deine</td><td class="font-bold text-blue-600">deinen</td><td>შენი</td></tr>
+                <tr><td class="font-bold">er / es</td><td>sein</td><td>seine</td><td class="font-bold text-blue-600">seinen</td><td>მისი (მამრ./საშ.)</td></tr>
+                <tr><td class="font-bold">sie</td><td>ihr</td><td>ihre</td><td class="font-bold text-blue-600">ihren</td><td>მისი (მდედრ.) / მათი</td></tr>
+                <tr><td class="font-bold">wir</td><td>unser</td><td>unsere</td><td class="font-bold text-blue-600">unseren</td><td>ჩვენი</td></tr>
+                <tr><td class="font-bold">ihr</td><td>euer</td><td>eure</td><td class="font-bold text-blue-600">euren</td><td>თქვენი (მრავლ.)</td></tr>
+                <tr><td class="font-bold">Sie</td><td>Ihr</td><td>Ihre</td><td class="font-bold text-blue-600">Ihren</td><td>თქვენი (თავაზიანი)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 6. Prepositions by Case (Akkusativ, Dativ, Wechselpräpositionen) -->
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
+          <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="text-purple-600">🧭</span> წინდებულები და ბრუნვები (Präpositionen mit Kasus)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-blue-50/60 dark:bg-slate-700/40 border border-blue-200 dark:border-slate-600 space-y-1.5">
+              <span class="font-black text-blue-700 dark:text-blue-300 block uppercase">ყოველთვის Akkusativ (wen/was?)</span>
+              <p class="font-extrabold text-slate-900 dark:text-white">durch • für • gegen • ohne • um</p>
+              <p class="text-slate-500">მაგ: Das Geschenk ist <strong>für meinen</strong> Vater.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-slate-700/40 border border-emerald-200 dark:border-slate-600 space-y-1.5">
+              <span class="font-black text-emerald-700 dark:text-emerald-300 block uppercase">ყოველთვის Dativ (wem/wo?)</span>
+              <p class="font-extrabold text-slate-900 dark:text-white">aus • bei • mit • nach • seit • von • zu</p>
+              <p class="text-slate-500">მაგ: Ich fahre <strong>mit dem</strong> Bus <strong>zur</strong> Arbeit.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50/60 dark:bg-slate-700/40 border border-amber-200 dark:border-slate-600 space-y-1.5">
+              <span class="font-black text-amber-700 dark:text-amber-300 block uppercase">ორმაგი (Wechselpräpositionen)</span>
+              <p class="font-extrabold text-slate-900 dark:text-white">in • an • auf • neben • hinter • über • unter • vor • zwischen</p>
+              <p class="text-slate-500"><strong>Wohin?</strong> (საით?) → Akkusativ | <strong>Wo?</strong> (სად?) → Dativ</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Sentence Word Order Architecture (V2, Fragen, Satzklammer) -->
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
+          <h3 class="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="text-amber-500">🧩</span> გერმანული წინადადების ოქროს წესი (V2 & Satzklammer)
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="grammar-table text-xs md:text-sm">
+              <thead>
+                <tr>
+                  <th>ტიპი</th>
+                  <th>პოზიცია 1</th>
+                  <th class="text-rose-600">პოზიცია 2 (ზმნა!)</th>
+                  <th>შუა ნაწილი (TeKaMoLo)</th>
+                  <th class="text-indigo-600">ბოლო პოზიცია (ჩარჩო)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="font-bold">თხრობითი (V2)</td><td>Ich</td><td class="font-black text-rose-600">lerne</td><td>heute Deutsch</td><td>—</td></tr>
+                <tr><td class="font-bold">ინვერსია (V2)</td><td>Heute</td><td class="font-black text-rose-600">lerne</td><td>ich zu Hause Deutsch</td><td>—</td></tr>
+                <tr><td class="font-bold">მოდალური ჩარჩო</td><td>Ich</td><td class="font-black text-rose-600">möchte</td><td>am Abend einen Film</td><td class="font-black text-indigo-600">sehen</td></tr>
+                <tr><td class="font-bold">Perfekt ჩარჩო</td><td>Wir</td><td class="font-black text-rose-600">haben</td><td>gestern viel</td><td class="font-black text-indigo-600">gelernt</td></tr>
+                <tr><td class="font-bold">ზოგადი კითხვა</td><td>—</td><td class="font-black text-rose-600">Kommst</td><td>du morgen ins Büro?</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     `;
 
@@ -4884,9 +5011,10 @@ ${escapeHtml(item.text_de)}
     }
 
     const currentFilter = state.examFilterModule || 'all';
+    const baseQuestions = window.DeutschProFeatures ? window.DeutschProFeatures.orderExamQuestions(questions) : questions;
     const filteredQuestions = currentFilter === 'all'
-      ? questions
-      : questions.filter(q => q.module === currentFilter);
+      ? baseQuestions
+      : baseQuestions.filter(q => q.module === currentFilter);
 
     const hoerenCount = questions.filter(q => q.module === 'hoeren').length;
     const lesenCount = questions.filter(q => q.module === 'lesen').length;
@@ -4912,8 +5040,20 @@ ${escapeHtml(item.text_de)}
             ტესტი მოიცავს 26 კომპლექსურ დავალებას 4 ძირითად კომპეტენციაში: <strong>Hören (მოსმენა)</strong>, <strong>Lesen & Grammatik (კითხვა და გრამატიკა)</strong>, <strong>Satzbau (სინტაქსი და სიტყვათწყობა)</strong> და <strong>Schreiben (წერა და ფორმულარები)</strong>.
             ჩასაბარებლად აუცილებელია მინიმუმ 60% (${Math.ceil(questions.length * 0.6)} სწორი პასუხი).
           </p>
-          <div class="flex flex-wrap items-center gap-2 md:gap-4 text-xs text-yellow-300 font-bold">
-            <span>⏱️ 4 მოდული (${questions.length} დავალება)</span> • <span>🎧 Hören (${hoerenCount}) • 📖 Lesen (${lesenCount}) • 🧩 Satzbau (${satzbauCount}) • ✍️ Schreiben (${schreibenCount})</span> • <span>🎯 გამსვლელი: 60%</span>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+            <div class="flex flex-wrap items-center gap-2 md:gap-4 text-xs text-yellow-300 font-bold">
+              <span>⏱️ 4 მოდული (${questions.length} დავალება)</span> • <span>🎧 Hören (${hoerenCount}) • 📖 Lesen (${lesenCount}) • 🧩 Satzbau (${satzbauCount}) • ✍️ Schreiben (${schreibenCount})</span> • <span>🎯 გამსვლელი: 60%</span>
+            </div>
+            ${window.DeutschProFeatures ? `
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="window.DeutschProFeatures.toggleExamTimer()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-black transition" title="45-წუთიანი საგამოცდო ტაიმერი">
+                  <span id="exam-sim-timer-label">${(window.DeutschProFeatures.isTimerRunning() ? '⏸️ ' : '▶️ ') + window.DeutschProFeatures.formatExamTimer()}</span>
+                </button>
+                <button type="button" onclick="window.DeutschProFeatures.shuffleExamOrder()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition" title="კითხვების თანმიმდევრობის არევა">
+                  🔀 არევა
+                </button>
+              </div>
+            ` : ''}
           </div>
         </div>
 
@@ -5574,6 +5714,10 @@ ${escapeHtml(item.text_de)}
           </div>
         </div>
 
+        <!-- Weakness Radar & Daily Study Reminder (Pro Analytics & Retention) -->
+        ${window.DeutschProFeatures ? window.DeutschProFeatures.renderWeaknessRadarHtml(userData) : ''}
+        ${window.DeutschProFeatures ? window.DeutschProFeatures.renderReminderCardHtml() : ''}
+
         <!-- Official Certificate Showcase in Profile (Stage 10 Part 4) -->
         ${userData.examPassed ? `
           <div class="bg-gradient-to-r from-blue-900 via-indigo-950 to-slate-900 rounded-3xl p-6 md:p-8 text-white space-y-4 shadow-xl animate-fadeIn">
@@ -5766,7 +5910,7 @@ ${escapeHtml(item.text_de)}
                 <span class="text-xs font-bold text-slate-400 block mb-1">უფასო პაკეტი</span>
                 <div class="text-2xl font-black text-slate-900 dark:text-white mb-3">0 ₾</div>
                 <ul class="text-xs text-slate-600 dark:text-slate-400 space-y-2 text-left mb-4">
-                  <li>✓ 10 გაკვეთილის თეორია</li>
+                  <li>✓ გაკვეთილები 1–5 უფასოდ</li>
                   <li>✓ საბაზისო სავარჯიშოები</li>
                   <li>• დღიური ლიმიტი: ${billing.dailyLimit} მოქმედება/დღეში</li>
                   <li>• სარეკლამო ბანერები აპლიკაციაში</li>
@@ -5797,7 +5941,15 @@ ${escapeHtml(item.text_de)}
 
           </div>
 
-          <div class="p-4 bg-slate-50 dark:bg-slate-700/30 rounded-2xl border border-slate-100 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-2">
+          <div class="p-4 bg-slate-50 dark:bg-slate-700/30 rounded-2xl border border-slate-100 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 space-y-3">
+            ${!billing.active ? `
+              <div class="flex flex-col sm:flex-row gap-2 pb-2 border-b border-slate-200 dark:border-slate-600">
+                <input id="pro-license-key-input" type="text" placeholder="გადახდის კოდი (DA1PRO-XXXXXX-XXXXXX)" class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-xs font-mono uppercase">
+                <button type="button" onclick="window.DeutschApp.activatePremiumLicense()" class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-blue-600 text-white font-black text-xs transition">
+                  🔑 კოდით გააქტიურება
+                </button>
+              </div>
+            ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2">
               <button onclick="window.DeutschApp.restorePremiumPurchases()" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">
                 🔄 შესყიდვის აღდგენა (Restore Purchase)
@@ -6061,6 +6213,67 @@ ${escapeHtml(item.text_de)}
     copyCloudSyncCode,
     importCloudSyncCode,
     subscribePremium,
+    activatePremiumLicense: function () {
+      if (!window.DeutschBilling || !window.DeutschBilling.activateLicenseKey) return;
+      const inp = document.getElementById('pro-license-key-input');
+      const res = window.DeutschBilling.activateLicenseKey(inp ? inp.value : '');
+      if (res.ok) {
+        saveUserData();
+        openProModal();
+        showToast('💎 ლიცენზია გააქტიურდა! სრული წვდომა ჩართულია 30 დღით.');
+      } else {
+        showToast('❌ ' + (res.error || 'არასწორი კოდი'));
+      }
+    },
+    showToast,
+    setDailyXpGoal: function (goal) {
+      if ([20, 50, 100, 150].includes(Number(goal))) {
+        userData.dailyXpGoal = Number(goal);
+        saveUserData();
+      }
+    },
+    toggleFlashcardWriteMode: function () {
+      state.flashcardWriteMode = !state.flashcardWriteMode;
+      state.flashcardWriteInput = '';
+      state.flashcardWriteFeedback = '';
+      renderFlashcards(document.getElementById('main-content'));
+    },
+    onFlashcardWriteInput: function (val) {
+      state.flashcardWriteInput = val;
+    },
+    appendFlashcardWriteChar: function (ch) {
+      state.flashcardWriteInput = (state.flashcardWriteInput || '') + ch;
+      const el = document.getElementById('flashcard-write-input');
+      if (el) { el.value = state.flashcardWriteInput; el.focus(); }
+    },
+    submitFlashcardWrite: function () {
+      const current = state.flashcardList[state.flashcardIndex];
+      if (!current || !(state.flashcardWriteInput || '').trim()) return;
+      const typed = state.flashcardWriteInput.trim();
+      const fullWithArt = current.article ? `${current.article} ${current.word}` : current.word;
+      const eqWord = window.DeutschProFeatures
+        ? window.DeutschProFeatures.isGermanEquivalent(typed, current.word)
+        : { match: typed.toLowerCase() === current.word.toLowerCase(), usedFallback: false };
+      const eqFull = window.DeutschProFeatures
+        ? window.DeutschProFeatures.isGermanEquivalent(typed, fullWithArt)
+        : { match: typed.toLowerCase() === fullWithArt.toLowerCase(), usedFallback: false };
+
+      if (eqWord.match || eqFull.match) {
+        playChime('success');
+        speakGerman(fullWithArt);
+        state.flashcardWriteInput = '';
+        state.flashcardWriteFeedback = '';
+        if (eqWord.usedFallback || eqFull.usedFallback) {
+          showToast(`✓ სწორია! ზუსტი დაწერილობა: ${fullWithArt}`);
+        }
+        window.DeutschApp.flashcardSM2Action(5);
+      } else {
+        playChime('wrong');
+        speakGerman(fullWithArt);
+        state.flashcardWriteFeedback = `<span class="text-rose-600">✗ სწორია: <strong>${escapeHtml(fullWithArt)}</strong></span>`;
+        renderFlashcards(document.getElementById('main-content'));
+      }
+    },
     restorePremiumPurchases,
     resetFreeTierPreview,
 
@@ -6192,8 +6405,14 @@ ${escapeHtml(item.text_de)}
 
       const cleanUser = state.fibUserInput.trim().toLowerCase();
       const cleanCorrect = item.correct_answer.trim().toLowerCase();
+      const eqCheck = window.DeutschProFeatures
+        ? window.DeutschProFeatures.isGermanEquivalent(cleanUser, cleanCorrect)
+        : { match: cleanUser === cleanCorrect, usedFallback: false };
 
-      state.fibIsCorrect = (cleanUser === cleanCorrect);
+      state.fibIsCorrect = eqCheck.match;
+      if (eqCheck.match && eqCheck.usedFallback) {
+        showToast(`💡 ჩაითვალა! ზუსტი გერმანული დაწერილობაა: „${item.correct_answer}“`);
+      }
 
       if (state.fibIsCorrect) {
         state.fibScore += 1;
@@ -6373,6 +6592,15 @@ ${escapeHtml(item.text_de)}
     // Article Trainer
     guessArticle: function (chosenArticle) {
       const word = state.trainerCurrentWord;
+      if (!word) return;
+      if (window.DeutschBilling && !window.DeutschBilling.isPremiumActive()) {
+        const q = window.DeutschBilling.checkFeatureAccess('drill');
+        if (!q.allowed) {
+          showToast('🔒 ' + q.reason);
+          openProModal();
+          return;
+        }
+      }
       const feedbackEl = document.getElementById('trainer-feedback');
       const cardEl = document.getElementById('trainer-card');
 
