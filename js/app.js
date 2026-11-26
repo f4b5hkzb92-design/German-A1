@@ -4307,6 +4307,23 @@ ${escapeHtml(item.text_de)}
                   </div>
                 `).join('')}
               </div>
+
+              ${window.DeutschProFeatures ? `
+                <div class="p-4 rounded-2xl bg-purple-50/60 dark:bg-slate-900/60 border border-purple-200 dark:border-purple-800/60 space-y-2.5">
+                  <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="text-purple-800 dark:text-purple-300">✍️ ან დაწერეთ / უკარნახეთ საკუთარი პასუხი გერმანულად:</span>
+                    <button type="button" onclick="window.DeutschProFeatures.dictateRoleplayReply()" class="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-[11px] font-black transition">
+                      🎙️ ხმით კარნახი
+                    </button>
+                  </div>
+                  <div class="flex gap-2">
+                    <input id="roleplay-free-input" type="text" value="${escapeHtml(window.DeutschProFeatures.getRoleplayFreeText())}" oninput="window.DeutschProFeatures.onRoleplayFreeInput(this.value)" onkeydown="if(event.key==='Enter') window.DeutschApp.submitFreeRoleplayReply()" placeholder="მაგ: Ich möchte bitte einen Kaffee bestellen..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none focus:border-purple-500">
+                    <button type="button" onclick="window.DeutschApp.submitFreeRoleplayReply()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-xs shadow transition">
+                      გაგზავნა →
+                    </button>
+                  </div>
+                </div>
+              ` : ''}
             </div>
           `;
         })() : ''}
@@ -4788,9 +4805,11 @@ ${escapeHtml(item.text_de)}
           <span class="inline-block px-3 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-full text-xs font-black tracking-wider uppercase">
             A1 გრამატიკული ცნობარი
           </span>
-          <h1 class="text-3xl font-black text-slate-900 dark:text-white">გრამატიკის შემაჯამებელი ცხრილები</h1>
-          <p class="text-xs text-slate-500">არტიკლები, პირის ნაცვალსახელები, მოდალური ზმნები და 35 უწესო ზმნის მე-3 ფორმა (Partizip II)</p>
+          <h1 class="text-3xl font-black text-slate-900 dark:text-white">გრამატიკის შემაჯამებელი ცხრილები & უღლება</h1>
+          <p class="text-xs text-slate-500">36 ზმნის ცოცხალი უღლება, არტიკლები, კუთვნილებითი ნაცვალსახელები, წინდებულები და V2 სიტყვათწყობა</p>
         </div>
+
+        ${window.DeutschProFeatures ? window.DeutschProFeatures.renderVerbConjugatorHtml() : ''}
 
         <!-- 1. Articles Table -->
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm space-y-4">
@@ -7507,7 +7526,63 @@ ${escapeHtml(item.text_de)}
       showToast(`🧠 დღიური გამეორების სესია გააქტიურდა (${state.flashcardList.length} სიტყვა)`);
     },
 
-    // Roleplay Chat Simulator Handlers (Stage 10 Part 3)
+    // Roleplay Chat Simulator Handlers (Stage 10 Part 3 + Free-Reply AI Evaluator)
+    submitFreeRoleplayReply: function () {
+      if (!window.DeutschProFeatures) return;
+      const scenarios = (window.GERMAN_A1_DATA && window.GERMAN_A1_DATA.language_labs && window.GERMAN_A1_DATA.language_labs.roleplay) || [];
+      if (scenarios.length === 0) return;
+      const sc = scenarios[state.labRoleplayIndex % scenarios.length];
+      if (!sc || !sc.steps || state.roleplayCompleted || state.roleplayStep >= sc.steps.length) return;
+
+      const curStep = sc.steps[state.roleplayStep];
+      const evalRes = window.DeutschProFeatures.evaluateFreeRoleplayReply(window.DeutschProFeatures.getRoleplayFreeText(), curStep);
+      if (!evalRes.valid) {
+        showToast('⚠️ ' + evalRes.error);
+        return;
+      }
+      window.DeutschProFeatures.clearRoleplayFreeText();
+      window.DeutschApp.chooseRoleplayCustomObj(evalRes.chosenObj);
+    },
+    chooseRoleplayCustomObj: function (opt) {
+      const scenarios = (window.GERMAN_A1_DATA && window.GERMAN_A1_DATA.language_labs && window.GERMAN_A1_DATA.language_labs.roleplay) || [];
+      if (scenarios.length === 0 || !opt) return;
+      const sc = scenarios[state.labRoleplayIndex % scenarios.length];
+      if (!sc || !sc.steps || state.roleplayCompleted || state.roleplayStep >= sc.steps.length) return;
+      const curStep = sc.steps[state.roleplayStep];
+
+      state.roleplayPoints += (opt.points || 0);
+      state.roleplayHistory.push({
+        stepIdx: state.roleplayStep,
+        partner_de: curStep.partner_de,
+        partner_ka: curStep.partner_ka,
+        chosen: opt
+      });
+      state.roleplayStep += 1;
+
+      if (state.roleplayStep >= sc.steps.length) {
+        state.roleplayCompleted = true;
+        const maxPoints = sc.steps.length * 10;
+        const pct = Math.round((state.roleplayPoints / maxPoints) * 100);
+        userData.labScores = userData.labScores || {};
+        userData.labScores.roleplay = userData.labScores.roleplay || {};
+        userData.labScores.roleplay[sc.id] = { completed: true, score: pct, points: state.roleplayPoints, maxPoints: maxPoints, date: getLocalDateString() };
+        if (pct >= 60) {
+          playChime('success');
+          grantRewardXP('roleplay_' + sc.id, 25, `სასაუბრო სცენარი წარმატებით გაიარეთ (${pct}%)!`);
+        } else {
+          playChime('wrong');
+          showToast(`სცენარი დასრულდა (${pct}%).`);
+        }
+        saveUserData();
+      } else {
+        playChime('success');
+        const nextStep = sc.steps[state.roleplayStep];
+        if (nextStep && nextStep.partner_de) {
+          speakGerman(nextStep.partner_de, null, undefined, undefined, sc.partner_name);
+        }
+      }
+      renderLanguageLabs(document.getElementById('main-content'));
+    },
     chooseRoleplayOption: function (optionIdx) {
       const scenarios = (window.GERMAN_A1_DATA && window.GERMAN_A1_DATA.language_labs && window.GERMAN_A1_DATA.language_labs.roleplay) || [];
       if (scenarios.length === 0) return;
