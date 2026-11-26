@@ -908,8 +908,12 @@
         }
       }
 
+      const audioBase = (typeof window !== 'undefined' && window.DEUTSCH_AUDIO_BASE_URL)
+        ? String(window.DEUTSCH_AUDIO_BASE_URL).replace(/\/+$/, '')
+        : './audio/tts';
+
       if (preferMale && window.DEUTSCH_MALE_AUDIO_SET && window.DEUTSCH_MALE_AUDIO_SET.has(clipHash)) {
-        const maleMp3Url = `./audio/tts/m_${clipHash}.mp3`;
+        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3`;
         playHtmlAudioUrl(maleMp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -917,7 +921,7 @@
       }
 
       if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
-        const mp3Url = `./audio/tts/${clipHash}.mp3`;
+        const mp3Url = `${audioBase}/${clipHash}.mp3`;
         playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
