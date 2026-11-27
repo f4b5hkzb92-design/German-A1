@@ -694,8 +694,18 @@
     return hex1 + hex2;
   }
 
+  let currentActiveBufferSource = null;
+  const decodedAudioBufferCache = new Map();
+
   function stopActiveAudio() {
     currentSpeakToken++;
+    if (currentActiveBufferSource) {
+      try {
+        currentActiveBufferSource.onended = null;
+        currentActiveBufferSource.stop(0);
+      } catch (e) {}
+      currentActiveBufferSource = null;
+    }
     if (currentActiveAudio) {
       try {
         currentActiveAudio.pause();
@@ -825,7 +835,7 @@
     window.speechSynthesis.speak(utterance);
   }
 
-  function playHtmlAudioUrl(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback) {
+  function playHtmlAudioElement(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback) {
     if (myToken !== currentSpeakToken) {
       if (buttonElement) buttonElement.classList.remove('speaking-active');
       return;
@@ -861,6 +871,79 @@
         if (onFallback) onFallback();
       });
     }
+  }
+
+  function playHtmlAudioUrl(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback) {
+    if (myToken !== currentSpeakToken) {
+      if (buttonElement) buttonElement.classList.remove('speaking-active');
+      return;
+    }
+
+    // Use Web Audio API Buffer playback for 1.0x speed in real browsers:
+    // immune to Safari Range-header SW bugs, async-safe on iOS, and applies gentle studio warmth EQ (-2.5dB > 6kHz)
+    const ctx = (playbackSpeed === 1.0 && typeof window !== 'undefined' && typeof window.fetch === 'function')
+      ? getGentleAudioCtx()
+      : null;
+
+    if (!ctx || typeof ctx.decodeAudioData !== 'function') {
+      playHtmlAudioElement(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback);
+      return;
+    }
+
+    if (buttonElement) buttonElement.classList.add('speaking-active');
+
+    const playBuffer = (audioBuffer) => {
+      if (myToken !== currentSpeakToken) {
+        if (buttonElement) buttonElement.classList.remove('speaking-active');
+        return;
+      }
+      try {
+        const source = ctx.createBufferSource();
+        source.buffer = audioBuffer;
+
+        // Subtle studio de-esser / warmth shelf so sibilants sound velvety & gentle
+        const warmthShelf = ctx.createBiquadFilter();
+        warmthShelf.type = 'highshelf';
+        warmthShelf.frequency.setValueAtTime(6000, ctx.currentTime);
+        warmthShelf.gain.setValueAtTime(-2.5, ctx.currentTime);
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(0.94, ctx.currentTime);
+
+        source.connect(warmthShelf);
+        warmthShelf.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        currentActiveBufferSource = source;
+        source.onended = () => {
+          if (currentActiveBufferSource === source) currentActiveBufferSource = null;
+          if (buttonElement) buttonElement.classList.remove('speaking-active');
+          if (onEndCallback) onEndCallback();
+        };
+        source.start(0);
+      } catch (err) {
+        playHtmlAudioElement(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback);
+      }
+    };
+
+    if (decodedAudioBufferCache.has(url)) {
+      playBuffer(decodedAudioBufferCache.get(url));
+      return;
+    }
+
+    window.fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error('Audio fetch ' + res.status);
+        return res.arrayBuffer();
+      })
+      .then(arr => ctx.decodeAudioData(arr))
+      .then(decoded => {
+        decodedAudioBufferCache.set(url, decoded);
+        playBuffer(decoded);
+      })
+      .catch(() => {
+        playHtmlAudioElement(url, myToken, buttonElement, onEndCallback, playbackSpeed, onFallback);
+      });
   }
 
   const MALE_SPEAKER_NAMES = new Set([
@@ -900,10 +983,15 @@
       let clipHash = hashGermanTtsKey(cleanText);
       if (!window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
         const stripped = cleanText.replace(/[.!?]+$/, '').trim();
-        if (stripped && stripped !== cleanText) {
-          const altHash = hashGermanTtsKey(stripped);
-          if (window.DEUTSCH_NEURAL_AUDIO_SET.has(altHash)) {
-            clipHash = altHash;
+        const candidates = [stripped, 'der ' + stripped, 'die ' + stripped, 'das ' + stripped];
+        for (let cIdx = 0; cIdx < candidates.length; cIdx++) {
+          const cand = candidates[cIdx];
+          if (cand && cand !== cleanText) {
+            const altHash = hashGermanTtsKey(cand);
+            if (window.DEUTSCH_NEURAL_AUDIO_SET.has(altHash)) {
+              clipHash = altHash;
+              break;
+            }
           }
         }
       }
@@ -913,7 +1001,7 @@
         : './audio/tts';
 
       if (preferMale && window.DEUTSCH_MALE_AUDIO_SET && window.DEUTSCH_MALE_AUDIO_SET.has(clipHash)) {
-        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3`;
+        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3?v=16`;
         playHtmlAudioUrl(maleMp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -921,7 +1009,7 @@
       }
 
       if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
-        const mp3Url = `${audioBase}/${clipHash}.mp3`;
+        const mp3Url = `${audioBase}/${clipHash}.mp3?v=16`;
         playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -1101,38 +1189,66 @@
     let html = `
       <div class="max-w-6xl mx-auto space-y-8 animate-fadeIn">
         
-        <!-- Hero Banner with Schritte & Menschen Reference -->
-        <div class="relative overflow-hidden bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-800 rounded-3xl p-8 md:p-10 text-white shadow-2xl">
-          <div class="relative z-10 max-w-3xl">
-            <div class="flex items-center gap-2 mb-3">
-              <span class="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold tracking-wider uppercase">
-                Schritte International Neu & Menschen აკადემიური პროგრამა
+        <!-- Berliner Akademie Panoramic Hero with Brandenburger Tor, Fernsehturm & Kölner Dom -->
+        <div class="relative overflow-hidden german-hero-surface rounded-3xl p-8 md:p-11 text-white">
+          <div class="german-tricolor-bar absolute top-0 left-0 right-0"></div>
+
+          <div class="relative z-10 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2 mb-4">
+              <span style="background:rgba(227,160,24,0.16);border:1px solid rgba(227,160,24,0.45);color:#FDE68A;" class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-widest uppercase">
+                🏛️ BERLINER SPRACHAKADEMIE • AUSGABE A1
               </span>
-              <span class="px-2.5 py-1 bg-amber-400 text-slate-950 font-black rounded-md text-[11px] uppercase tracking-wider">
-                💎 A1 სრული პლატფორმა
+              <span style="background:#C81E1E;color:#FFFBEB;" class="px-2.5 py-1 font-black rounded-md text-[10px] uppercase tracking-widest">
+                SCHRITTE &amp; MENSCHEN სტანდარტი
               </span>
             </div>
-            <h1 class="text-3xl md:text-5xl font-black mb-4 leading-tight">
-              გერმანული ენა ქართველებისთვის • A1 დონე
+
+            <h1 class="font-editorial text-3xl md:text-5xl font-black mb-4 leading-tight" style="color:#FAF6EC;">
+              Die deutsche Sprache.<br>
+              <span style="color:#FCD34D;font-size:0.74em;">გერმანული ენის კლასიკური აკადემია ქართულად</span>
             </h1>
-            <p class="text-blue-100 text-base md:text-lg mb-6 leading-relaxed font-normal">
-              10 ყოვლისმომცველი გაკვეთილი, 734 სიტყვიანი ლექსიკონი, დეტალური გრამატიკული შედარებითი ანალიზი ქართულენოვანთათვის, რეალური აუდიო დიალოგები და 3-დონიანი სავარჯიშო ცენტრი.
+
+            <p style="color:#E7E0D2;" class="text-sm md:text-base mb-7 leading-relaxed font-normal max-w-xl">
+              10 აკადემიური ლექცია, 734 სიტყვიანი ლექსიკონი სქესის ვიზუალური კოდირებით, ცოცხალი ორხმიანი გერმანული დიალოგები, 36 ზმნის უღლების ძრავა და D-A-CH რეგიონის კულტურა.
             </p>
-            <div class="flex flex-wrap gap-4 items-center">
-              <button onclick="window.DeutschApp.openLesson(1)" class="bg-white text-blue-700 hover:bg-blue-50 font-extrabold px-6 py-3 rounded-2xl shadow-lg transition active:scale-95 flex items-center gap-2 text-sm">
-                <span>🚀 Lektion 1-ის დაწყება</span>
+
+            <div class="flex flex-wrap gap-3.5 items-center">
+              <button onclick="window.DeutschApp.openLesson(1)" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#141413;" class="hover:scale-105 font-black px-6 py-3.5 rounded-2xl shadow-lg transition active:scale-95 flex items-center gap-2 text-xs md:text-sm uppercase tracking-wider">
+                <span>📖 Lektion I • დაწყება</span>
               </button>
-              <button onclick="window.DeutschApp.setTab('labs')" class="bg-white/10 hover:bg-white/20 text-white font-bold px-5 py-3 rounded-2xl backdrop-blur-md transition flex items-center gap-2 text-sm border border-white/20">
-                <span>🎙️ 7 ენობრივი ლაბორატორია (Labs)</span>
+              <button onclick="window.DeutschApp.setTab('labs')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(250,246,236,0.24);" class="hover:bg-white/15 text-white font-bold px-5 py-3.5 rounded-2xl backdrop-blur-md transition flex items-center gap-2 text-xs md:text-sm">
+                <span>🎙️ Sprachlabor (7 ლაბი)</span>
               </button>
-              <button onclick="window.DeutschApp.openProModal()" class="bg-amber-400/90 hover:bg-amber-400 text-slate-950 font-bold px-4 py-3 rounded-2xl transition flex items-center gap-1.5 text-sm">
-                <span>💎 PRO რეჟიმის მართვა</span>
+              <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPhrasebookModal()" style="background:rgba(200,30,30,0.28);border:1px solid rgba(248,113,113,0.4);" class="hover:bg-white/15 text-white font-bold px-4 py-3.5 rounded-2xl transition flex items-center gap-1.5 text-xs">
+                <span>🧳 გერმანიის გზამკვლევი</span>
               </button>
             </div>
           </div>
 
-          <div class="absolute -right-12 -bottom-12 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-          <div class="absolute right-10 top-10 text-8xl opacity-15 pointer-events-none select-none">🇩🇪</div>
+          <!-- Architectural German Monuments Vector Panorama (Brandenburger Tor + Fernsehturm + Kölner Dom + Bauhaus Sun) -->
+          <svg viewBox="0 0 420 270" class="hidden md:block absolute right-0 bottom-0 h-[92%] w-auto opacity-90 pointer-events-none select-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Weimar Bauhaus Golden Sun & Geometric Ring -->
+            <circle cx="318" cy="74" r="46" fill="#E3A018" fill-opacity="0.16"/>
+            <circle cx="318" cy="74" r="62" stroke="#E3A018" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 4"/>
+            <!-- Kölner Dom Twin Spires (Left Silhouette) -->
+            <path d="M58 270V172L70 112L82 172V270H58Z" fill="#FAF5E8" fill-opacity="0.07"/>
+            <path d="M86 270V172L98 106L110 172V270H86Z" fill="#FAF5E8" fill-opacity="0.09"/>
+            <!-- Berliner Fernsehturm (Alexanderplatz TV Tower) -->
+            <line x1="368" y1="18" x2="368" y2="90" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="2"/>
+            <circle cx="368" cy="104" r="14" fill="#C81E1E" fill-opacity="0.45" stroke="#FCD34D" stroke-opacity="0.6" stroke-width="1.5"/>
+            <path d="M364 118H372L376 270H360L364 118Z" fill="#FAF5E8" fill-opacity="0.14"/>
+            <!-- Brandenburger Tor Foreground Architectural Monument -->
+            <path d="M214 118L228 134H200L214 118Z" fill="#FCD34D" fill-opacity="0.7"/>
+            <rect x="132" y="136" width="164" height="10" rx="1.5" fill="#FDE68A" fill-opacity="0.32"/>
+            <rect x="138" y="149" width="152" height="6" fill="#C81E1E" fill-opacity="0.55"/>
+            <rect x="142" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="168" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="194" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="223" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="249" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="275" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
+            <rect x="126" y="254" width="176" height="16" fill="#E3A018" fill-opacity="0.28"/>
+          </svg>
         </div>
 
         <!-- Guided Daily Study Path (Duolingo/Babbel-Style Single Next Action Coach) -->
@@ -1160,24 +1276,24 @@
           const dailyGoal = userData.dailyXpGoal || 50;
           const goalPct = Math.min(100, Math.round((dailyEarned / dailyGoal) * 100));
           return `
-            <div class="bg-white dark:bg-slate-800 border-2 border-blue-500/30 dark:border-blue-500/40 rounded-3xl p-5 md:p-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div style="border-color:rgba(217,155,30,0.42);" class="german-lesson-card rounded-3xl p-5 md:p-6 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div class="space-y-1.5 flex-1">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-[10px] font-black uppercase tracking-wider">
-                    🎯 თქვენი დღიური გზამკვლევი
+                  <span style="background:#181816;color:#FDE68A;" class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest">
+                    🎯 TAGESPLAN • დღიური გზამკვლევი
                   </span>
                   <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                    დღიური მიზანი: <strong class="text-blue-600 dark:text-blue-400">${dailyEarned} / ${dailyGoal} XP (${goalPct}%)</strong>
+                    დღიური მიზანი: <strong style="color:#B91C1C;" class="dark:text-amber-400">${dailyEarned} / ${dailyGoal} XP (${goalPct}%)</strong>
                   </span>
                 </div>
-                <h2 class="text-lg md:text-xl font-black text-slate-900 dark:text-white">${escapeHtml(stepTitle)}</h2>
+                <h2 class="font-editorial text-lg md:text-xl font-black text-slate-900 dark:text-white">${escapeHtml(stepTitle)}</h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">${escapeHtml(stepSub)}</p>
               </div>
               <div class="flex items-center gap-2.5 shrink-0 w-full md:w-auto">
-                <button onclick="${stepAction}" class="w-full md:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+                <button onclick="${stepAction}" class="german-cta-btn w-full md:w-auto px-6 py-3 rounded-2xl font-black text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
                   <span>▶ გაგრძელება (5 წთ)</span>
                 </button>
-                <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPlacementModal()" class="px-3.5 py-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs transition" title="დონის განმსაზღვრელი ტესტი">
+                <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPlacementModal()" style="background:#FAF5E8;border:1px solid #DFD3BA;color:#181816;" class="px-3.5 py-3 rounded-2xl hover:opacity-90 font-extrabold text-xs transition" title="დონის განმსაზღვრელი ტესტი">
                   🧭 დონის ტესტი
                 </button>
                 <button onclick="window.DeutschApp.openCloudSyncModal()" class="px-3.5 py-3 rounded-2xl bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs transition" title="ღრუბლოვანი სინქრონიზაცია">
@@ -1193,7 +1309,7 @@
           const dueWords = getDueSRSWords();
           const dueCount = dueWords.length;
           return `
-            <div class="bg-gradient-to-r from-indigo-900 via-blue-900 to-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-blue-800/40 animate-fadeIn">
+            <div class="german-srs-surface rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 animate-fadeIn">
               <div class="space-y-2 max-w-xl">
                 <div class="flex items-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 font-extrabold text-[10px] uppercase tracking-wider">
@@ -1246,17 +1362,20 @@
       const totalTests = mcCount + fibCount + lisCount;
 
       html += `
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 hover:shadow-xl hover:border-blue-500/40 transition-all duration-300 flex flex-col justify-between group">
+        <div class="german-lesson-card rounded-3xl p-6 flex flex-col justify-between group">
           <div>
             <div class="flex items-start justify-between mb-4">
               <div class="flex items-center gap-3.5">
-                <span class="text-4xl p-3 bg-blue-50 dark:bg-slate-700/60 rounded-2xl group-hover:scale-105 transition-transform">${l.icon}</span>
+                <div style="background:linear-gradient(145deg,#FAF5E8,#EFE6D2);border:1px solid #DFD3BA;" class="w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-sm">
+                  <span class="text-2xl leading-none">${l.icon}</span>
+                  <span class="german-folio-num text-[9px] font-black text-slate-700 mt-0.5">NR.${String(l.id).padStart(2, '0')}</span>
+                </div>
                 <div>
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-black text-blue-600 dark:text-blue-400 tracking-wider uppercase">LEKTION ${l.id}</span>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${l.level || 'A1'}</span>
+                    <span style="color:#B91C1C;" class="german-folio-num text-xs font-black tracking-widest uppercase">LEKTION ${String(l.id).padStart(2, '0')}</span>
+                    <span style="background:#181816;color:#FDE68A;" class="text-[10px] font-bold px-2 py-0.5 rounded">${l.level || 'CEFR A1'}</span>
                   </div>
-                  <h3 class="text-lg font-extrabold text-slate-900 dark:text-white leading-snug">${escapeHtml(l.title_ka)}</h3>
+                  <h3 class="font-editorial text-lg font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">${escapeHtml(l.title_ka)}</h3>
                 </div>
               </div>
               ${isCompleted ? `
@@ -1293,7 +1412,7 @@
               <span>•</span>
               <span class="text-blue-600 dark:text-blue-400">✍️ ${totalTests} ტესტი</span>
             </div>
-            <button onclick="window.DeutschApp.openLesson(${l.id})" class="text-xs font-extrabold bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl shadow-sm transition-all group-hover:translate-x-0.5 flex items-center gap-1">
+            <button onclick="window.DeutschApp.openLesson(${l.id})" class="german-cta-btn text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm transition-all group-hover:translate-x-0.5 flex items-center gap-1.5">
               <span>გახსნა</span>
               <span>→</span>
             </button>

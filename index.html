@@ -10,13 +10,14 @@
   <meta name="theme-color" content="#2563eb">
   
   <!-- Standalone 100% Offline Stylesheet (Zero Network Dependency) -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=16">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased pb-20 md:pb-0">
 
-  <!-- Top Announcement Bar -->
-  <aside aria-label="ინფორმაციული ზოლი" class="bg-gradient-to-r from-blue-700 via-indigo-700 to-purple-700 text-white text-xs font-semibold py-1.5 px-4 text-center tracking-wide">
-    🇩🇪 გერმანული A1 ქართველებისთვის • Schritte International Neu & Menschen აკადემიური პროგრამა
+  <!-- Schwarz-Rot-Gold Architectural Crown & Top Editorial Bar -->
+  <div class="german-tricolor-bar no-print"></div>
+  <aside aria-label="ინფორმაციული ზოლი" style="background:#151514;color:#F5E6C8;border-bottom:1px solid rgba(227,160,24,0.28);" class="text-[11px] font-bold py-1.5 px-4 text-center tracking-widest uppercase">
+    BERLIN · MÜNCHEN · WIEN · ZÜRICH &nbsp;•&nbsp; DEUTSCHE SPRACHAKADEMIE A1 &nbsp;•&nbsp; SCHRITTE &amp; MENSCHEN სტანდარტი
   </aside>
 
   <!-- Main Navigation Header -->
@@ -24,19 +25,33 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-20">
         
-        <!-- Logo & Branding -->
-        <div class="flex items-center gap-3 cursor-pointer" onclick="window.DeutschApp.setTab('lessons')">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-purple-600 flex items-center justify-center text-2xl shadow-md shadow-blue-500/20">
-            🇩🇪
+        <!-- Logo & Brandenburger Tor Architectural Crest -->
+        <div class="flex items-center gap-3.5 cursor-pointer" onclick="window.DeutschApp.setTab('lessons')">
+          <div style="background:linear-gradient(145deg,#181816,#2C241E);border:1.5px solid rgba(227,160,24,0.65);" class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-md relative overflow-hidden">
+            <svg viewBox="0 0 48 48" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <!-- Pediment & Quadriga Crown -->
+              <path d="M24 6L28 11H20L24 6Z" fill="#E3A018"/>
+              <rect x="7" y="12" width="34" height="3.5" rx="1" fill="#FDE68A"/>
+              <rect x="9" y="16.5" width="30" height="2.2" fill="#C81E1E"/>
+              <!-- Brandenburger Tor 6 Doric Columns -->
+              <rect x="10" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <rect x="15.2" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <rect x="20.4" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <rect x="24.8" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <rect x="30" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <rect x="35.2" y="19.5" width="2.8" height="17" rx="0.6" fill="#FAF5E8"/>
+              <!-- Base Plinth -->
+              <rect x="6.5" y="37" width="35" height="3.2" rx="1" fill="#E3A018"/>
+            </svg>
           </div>
           <div>
             <div class="flex items-center gap-2">
-              <span class="text-xl font-black tracking-tight text-slate-900 dark:text-white">Deutsch A1</span>
+              <span class="font-editorial text-xl md:text-2xl font-black tracking-tight text-slate-900 dark:text-white">Deutsch A1</span>
               <button onclick="event.stopPropagation(); window.DeutschApp.openProModal()" class="px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500 hover:scale-105 text-slate-950 rounded-md shadow-sm transition active:scale-95 flex items-center gap-1">
-                <span>💎 PRO</span>
+                <span>💎 AKADEMIE PRO</span>
               </button>
             </div>
-            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">სრული სასწავლო სისტემა ქართულად</p>
+            <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tracking-wide">გერმანული ენის აკადემიური გამოცემა • A1</p>
           </div>
         </div>
 
@@ -200,12 +215,13 @@
   </nav>
 
   <!-- Footer -->
-  <footer class="mt-auto bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 py-8 transition-colors">
+  <footer style="border-top:1px solid #DFD3BA;" class="mt-auto bg-white/80 dark:bg-slate-900 border-t dark:border-slate-800 py-9 transition-colors relative">
+    <div class="german-tricolor-bar absolute bottom-0 left-0 right-0"></div>
     <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
-      <div class="flex items-center justify-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200">
-        <span>🇩🇪 Deutsch A1</span>
+      <div class="flex items-center justify-center gap-2 text-sm font-black text-slate-800 dark:text-slate-100 font-editorial tracking-wide">
+        <span>🏛️ BERLINER SPRACHAKADEMIE • DEUTSCH A1</span>
         <span>•</span>
-        <span>სასწავლო სისტემა ქართულ ენაზე</span>
+        <span>ქართული გამოცემა</span>
       </div>
       <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xl mx-auto leading-relaxed">
         დამზადებულია Schritte International Neu, Menschen და Netzwerk A1 საუნივერსიტეტო სტანდარტების მიხედვით.
@@ -226,12 +242,12 @@
   <div id="modal-container"></div>
 
   <!-- Scripts -->
-  <script src="js/data.js"></script>
-  <script src="js/audio_manifest.js"></script>
-  <script src="js/cloud_sync.js"></script>
-  <script src="js/monetization.js"></script>
-  <script src="js/pro_features.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=16"></script>
+  <script src="js/audio_manifest.js?v=16"></script>
+  <script src="js/cloud_sync.js?v=16"></script>
+  <script src="js/monetization.js?v=16"></script>
+  <script src="js/pro_features.js?v=16"></script>
+  <script src="js/app.js?v=16"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

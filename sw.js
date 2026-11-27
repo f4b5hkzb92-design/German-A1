@@ -1,15 +1,15 @@
 // Deutsch A1 - Offline Service Worker (v11 - Mobile & Subpath Ready)
-const CACHE_NAME = 'deutsch-a1-cache-v15';
+const CACHE_NAME = 'deutsch-a1-cache-v16';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './css/style.css',
-  './js/data.js',
-  './js/audio_manifest.js',
-  './js/cloud_sync.js',
-  './js/monetization.js',
-  './js/pro_features.js',
-  './js/app.js',
+  './css/style.css?v=16',
+  './js/data.js?v=16',
+  './js/audio_manifest.js?v=16',
+  './js/cloud_sync.js?v=16',
+  './js/monetization.js?v=16',
+  './js/pro_features.js?v=16',
+  './js/app.js?v=16',
   './manifest.json',
   './privacy.html',
   './icons/icon-192.png',
@@ -41,6 +41,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Never intercept Range requests or audio files — fixes Safari/iOS WebKit media playback failure!
+  if (event.request.headers.has('range') || /\.(mp3|wav|ogg)(\?|$)/i.test(event.request.url)) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

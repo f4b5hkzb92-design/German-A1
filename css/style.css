@@ -1163,3 +1163,173 @@ html.dark .grammar-table th, html.dark .grammar-table td { border-color: var(--s
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+   BERLINER AKADEMIE & WEIMAR BAUHAUS DESIGN SYSTEM (AUTHENTIC GERMAN EDITION)
+   ========================================================================== */
+:root {
+  --de-black: #151514;
+  --de-crimson: #B91C1C;
+  --de-gold: #D99B1E;
+  --de-gold-soft: #F6E6BE;
+  --de-paper: #F7F3EA;
+  --de-card: #FFFEFA;
+  --de-ink: #181816;
+  --de-border: #E4DCCB;
+}
+
+html:not(.dark) body {
+  background-color: var(--de-paper) !important;
+  background-image:
+    radial-gradient(rgba(24, 24, 22, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(255, 253, 247, 0.7) 0%, rgba(247, 243, 234, 0.95) 100%);
+  background-size: 22px 22px, 100% 100%;
+  color: var(--de-ink);
+}
+
+html.dark body {
+  background-color: #111215 !important;
+  background-image:
+    radial-gradient(rgba(217, 155, 30, 0.055) 1px, transparent 1px),
+    linear-gradient(180deg, #111215 0%, #16181d 100%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+/* Editorial German Book Display Typography */
+h1, h2, .font-editorial {
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Palatino', 'Book Antiqua', 'Georgia', -apple-system, system-ui, serif;
+  letter-spacing: -0.018em;
+}
+
+/* Schwarz-Rot-Gold Architectural Ribbon */
+.german-tricolor-bar {
+  height: 4px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #141413 0%, #141413 33.33%,
+    #C81E1E 33.33%, #C81E1E 66.66%,
+    #E3A018 66.66%, #E3A018 100%
+  );
+}
+
+/* Header & Navigation Refinement */
+html:not(.dark) header {
+  background-color: rgba(252, 250, 244, 0.94) !important;
+  border-bottom: 1px solid var(--de-border) !important;
+  box-shadow: 0 4px 20px -8px rgba(24, 24, 22, 0.08);
+}
+
+html.dark header {
+  background-color: rgba(19, 20, 24, 0.94) !important;
+  border-bottom: 1px solid rgba(217, 155, 30, 0.18) !important;
+}
+
+.nav-tab.active {
+  background: linear-gradient(135deg, #181816 0%, #292524 100%) !important;
+  color: #FDE68A !important;
+  box-shadow: 0 4px 12px rgba(24, 24, 22, 0.18), inset 0 -2px 0 #E3A018 !important;
+}
+
+html.dark .nav-tab.active {
+  background: linear-gradient(135deg, #27241D 0%, #1C1917 100%) !important;
+  color: #FCD34D !important;
+  border: 1px solid rgba(227, 160, 24, 0.4);
+  box-shadow: inset 0 -2px 0 #E3A018 !important;
+}
+
+/* Panoramic Berliner Akademie Hero Surface */
+.german-hero-surface {
+  background:
+    radial-gradient(circle at 82% 24%, rgba(227, 160, 24, 0.22) 0%, transparent 46%),
+    radial-gradient(circle at 18% 88%, rgba(200, 30, 30, 0.24) 0%, transparent 48%),
+    linear-gradient(132deg, #141413 0%, #1F1B18 48%, #2B1816 100%);
+  border: 1px solid rgba(227, 160, 24, 0.34);
+  box-shadow: 0 24px 48px -16px rgba(20, 20, 19, 0.42);
+}
+
+.german-srs-surface {
+  background:
+    radial-gradient(circle at 90% 20%, rgba(227, 160, 24, 0.15) 0%, transparent 45%),
+    linear-gradient(135deg, #18181B 0%, #1E242B 60%, #17191C 100%);
+  border: 1px solid rgba(227, 160, 24, 0.25);
+}
+
+/* Tactile German Folio Lesson Cards */
+.german-lesson-card {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--de-card);
+  border: 1px solid var(--de-border) !important;
+  box-shadow: 0 6px 18px -6px rgba(24, 24, 22, 0.06);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+}
+
+html.dark .german-lesson-card {
+  background-color: #1A1C21;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+.german-lesson-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #151514 0%, #151514 33%, #C81E1E 33%, #C81E1E 66%, #E3A018 66%, #E3A018 100%);
+  opacity: 0.72;
+  transition: opacity 0.24s ease, height 0.24s ease;
+}
+
+.german-lesson-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(217, 155, 30, 0.55) !important;
+  box-shadow: 0 18px 34px -12px rgba(24, 24, 22, 0.15);
+}
+
+.german-lesson-card:hover::before {
+  opacity: 1;
+  height: 4px;
+}
+
+.german-folio-num {
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.german-cta-btn {
+  background: linear-gradient(135deg, #181816 0%, #2C2623 100%);
+  color: #FEF3C7;
+  border: 1px solid rgba(227, 160, 24, 0.45);
+}
+
+.german-cta-btn:hover {
+  background: linear-gradient(135deg, #991B1B 0%, #7F1D1D 100%);
+  color: #FFFFFF;
+  border-color: #F59E0B;
+}
+
+html.dark .german-cta-btn {
+  background: linear-gradient(135deg, #D99B1E 0%, #B45309 100%);
+  color: #111215;
+  border-color: #FCD34D;
+}
+
+/* Additional Missing Responsive & Gender Border Utilities */
+.pb-20 { padding-bottom: 5rem; }
+.inset-x-0 { left: 0; right: 0; }
+.grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.border-l-4 { border-left-width: 4px; border-left-style: solid; }
+.border-l-blue-500 { border-left-color: #2563eb; }
+.border-l-rose-500 { border-left-color: #e11d48; }
+.border-l-emerald-500 { border-left-color: #059669; }
+.border-l-amber-500 { border-left-color: #d97706; }
+@media (min-width: 768px) {
+  .md\:pb-0 { padding-bottom: 0; }
+}
+@media (min-width: 1280px) {
+  .xl\:inline { display: inline; }
+}
