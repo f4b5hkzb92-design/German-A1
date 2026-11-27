@@ -1,15 +1,18 @@
 // Deutsch A1 - Offline Service Worker (v11 - Mobile & Subpath Ready)
-const CACHE_NAME = 'deutsch-a1-cache-v16';
+const CACHE_NAME = 'deutsch-a1-cache-v17';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './css/style.css?v=16',
-  './js/data.js?v=16',
-  './js/audio_manifest.js?v=16',
-  './js/cloud_sync.js?v=16',
-  './js/monetization.js?v=16',
-  './js/pro_features.js?v=16',
-  './js/app.js?v=16',
+  './css/style.css?v=17',
+  './js/data.js?v=17',
+  './js/audio_manifest.js?v=17',
+  './js/cloud_sync.js?v=17',
+  './js/monetization.js?v=17',
+  './js/pro_features.js?v=17',
+  './js/app.js?v=17',
+  './assets/art/berlin-panorama.jpg',
+  './assets/art/kaffeehaus-study.jpg',
+  './assets/art/dach-alps-train.jpg',
   './manifest.json',
   './privacy.html',
   './icons/icon-192.png',

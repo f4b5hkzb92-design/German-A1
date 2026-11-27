@@ -411,12 +411,17 @@
       <div class="modal-overlay animate-fadeIn" onclick="if(event.target===this) window.DeutschApp.closeProModal()">
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl max-w-3xl w-full p-6 md:p-8 shadow-2xl relative animate-popIn max-h-[90vh] overflow-y-auto space-y-5">
           <button onclick="window.DeutschApp.closeProModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg">✕</button>
-          <div>
-            <span class="inline-block px-3 py-1 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-black uppercase">
-              🧳 გადაუდებელი სასაუბრო გზამკვლევი
-            </span>
-            <h2 class="text-2xl font-black text-slate-900 dark:text-white mt-1">გერმანიაში გადარჩენის სწრაფი ფრაზები</h2>
-            <p class="text-xs text-slate-500">აუცილებელი ფრაზები აეროპორტისთვის, ექიმისთვის, უწყებებისა და ტრანსპორტისთვის — მყისიერი გახმოვანებით</p>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center border-b border-slate-200 dark:border-slate-700 pb-4">
+            <div class="md:col-span-8">
+              <span style="background:#171614;color:#FAF6EE;" class="inline-block px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-widest">
+                REISEFÜHRER • D-A-CH გზამკვლევი
+              </span>
+              <h2 class="font-editorial text-2xl font-black text-slate-900 dark:text-white mt-1.5">გერმანიაში გადარჩენის სწრაფი ფრაზები</h2>
+              <p class="text-xs text-slate-500 mt-1">აუცილებელი ფრაზები აეროპორტისთვის, ექიმისთვის, უწყებებისა და ტრანსპორტისთვის — მყისიერი გახმოვანებით</p>
+            </div>
+            <div class="md:col-span-4 hidden md:block rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700">
+              <img src="${(global.DEUTSCH_ART_BASE_URL || './assets/art')}/dach-alps-train.jpg" alt="D-A-CH Regionalzug" class="w-full h-24 object-cover">
+            </div>
           </div>
 
           <div class="flex flex-wrap gap-1.5">

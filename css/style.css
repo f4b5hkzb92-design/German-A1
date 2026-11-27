@@ -1333,3 +1333,107 @@ html.dark .german-cta-btn {
 @media (min-width: 1280px) {
   .xl\:inline { display: inline; }
 }
+
+
+/* ==========================================================================
+   SUHRKAMP / DIE ZEIT / DIETER RAMS EDITORIAL OVERRIDES (KILL AI BUBBLE LOOK)
+   ========================================================================== */
+
+/* 1. Architectural Corner Radius (Replace bubbly 24px/16px AI pills with crisp German editorial edges) */
+.rounded-3xl { border-radius: 0.65rem !important; }
+.rounded-2xl { border-radius: 0.5rem !important; }
+.rounded-xl  { border-radius: 0.375rem !important; }
+
+/* 2. Warm Munken-Pure Book Stock Cards & Hairline Borders Across All 9 Tabs */
+html:not(.dark) .bg-white {
+  background-color: #FCF9F2 !important;
+}
+html:not(.dark) .border-slate-200,
+html:not(.dark) .border-slate-100 {
+  border-color: #DED5C3 !important;
+}
+html:not(.dark) .bg-slate-50,
+html:not(.dark) .bg-slate-100 {
+  background-color: #F2ECE0 !important;
+}
+
+/* 3. Unify Inner Tab SaaS Blue/Indigo/Purple into Prussian Ink, Weimar Vermilion & Loden */
+html:not(.dark) .bg-blue-600,
+html:not(.dark) .bg-indigo-600 {
+  background-color: #1A2B3C !important;
+  color: #FAF6EE !important;
+}
+html:not(.dark) .bg-blue-600:hover,
+html:not(.dark) .bg-indigo-600:hover {
+  background-color: #B82921 !important;
+}
+html:not(.dark) .bg-purple-600 {
+  background-color: #2B211E !important;
+  color: #FAF6EE !important;
+}
+html:not(.dark) .text-blue-600,
+html:not(.dark) .text-blue-700,
+html:not(.dark) .text-indigo-600,
+html:not(.dark) .text-indigo-700 {
+  color: #1A364D !important;
+}
+
+/* Replace neon dark gradients in Trainers, Labs & Exam with warm Berlin Architectural Slate & Mahogany */
+.from-purple-900,
+.from-indigo-900,
+.from-blue-900 {
+  --tw-gradient-from: #181816 !important;
+  --tw-gradient-stops: #181816, #23201C, #16181D !important;
+}
+.via-indigo-950,
+.via-blue-900 {
+  --tw-gradient-stops: #181816, #241E1A, #15171B !important;
+}
+
+/* Editorial Gallery Frame for Bespoke Illustrations */
+.editorial-art-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(222, 213, 195, 0.45);
+  box-shadow: 0 14px 32px -12px rgba(15, 14, 12, 0.38);
+}
+.editorial-art-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: contrast(1.03) saturate(0.96);
+}
+.editorial-caption {
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+
+/* Editorial Split-Spread Grid & Artwork Layout Utilities */
+.items-stretch { align-items: stretch; }
+.object-cover { object-fit: cover; }
+.h-24 { height: 6rem; }
+.h-52 { height: 13rem; }
+.h-64 { height: 16rem; }
+.border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+
+@media (min-width: 768px) {
+  .md\:block { display: block; }
+  .md\:h-full { height: 100%; }
+  .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .md\:col-span-4 { grid-column: span 4 / span 4; }
+  .md\:col-span-5 { grid-column: span 5 / span 5; }
+  .md\:col-span-7 { grid-column: span 7 / span 7; }
+  .md\:col-span-8 { grid-column: span 8 / span 8; }
+}
+
+@media (min-width: 1024px) {
+  .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .lg\:col-span-6 { grid-column: span 6 / span 6; }
+  .lg\:h-full { height: 100%; }
+  .lg\:border-b-0 { border-bottom-width: 0 !important; }
+  .lg\:border-r { border-right-width: 1px; border-right-style: solid; }
+}

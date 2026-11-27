@@ -1189,67 +1189,53 @@
     let html = `
       <div class="max-w-6xl mx-auto space-y-8 animate-fadeIn">
         
-        <!-- Berliner Akademie Panoramic Hero with Brandenburger Tor, Fernsehturm & Kölner Dom -->
-        <div class="relative overflow-hidden german-hero-surface rounded-3xl p-8 md:p-11 text-white">
-          <div class="german-tricolor-bar absolute top-0 left-0 right-0"></div>
+        <!-- Editorial Magazine Frontispiece (DIE ZEIT / Gestalten Berlin Split Spread) -->
+        <section style="background:#FAF6EE;border:1px solid #D8CEBC;" class="dark:bg-slate-900 dark:border-slate-700 rounded-2xl overflow-hidden shadow-md">
+          <div class="german-tricolor-bar"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            
+            <!-- Left Column: Editorial Masthead & Typography -->
+            <div class="lg:col-span-6 p-7 md:p-10 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2 text-[10px] font-black tracking-widest uppercase">
+                  <span style="background:#171614;color:#FAF6EE;" class="px-2.5 py-1 rounded">JAHRGANG 2026 • BAND A1</span>
+                  <span style="color:#B82921;" class="px-2 py-0.5 border border-current rounded">BERLIN · WIEN · ZÜRICH</span>
+                </div>
 
-          <div class="relative z-10 max-w-2xl">
-            <div class="flex flex-wrap items-center gap-2 mb-4">
-              <span style="background:rgba(227,160,24,0.16);border:1px solid rgba(227,160,24,0.45);color:#FDE68A;" class="px-3 py-1 rounded-full text-[11px] font-extrabold tracking-widest uppercase">
-                🏛️ BERLINER SPRACHAKADEMIE • AUSGABE A1
-              </span>
-              <span style="background:#C81E1E;color:#FFFBEB;" class="px-2.5 py-1 font-black rounded-md text-[10px] uppercase tracking-widest">
-                SCHRITTE &amp; MENSCHEN სტანდარტი
-              </span>
+                <h1 class="font-editorial text-3xl md:text-5xl font-black leading-tight text-slate-900 dark:text-white">
+                  Die deutsche Sprache.<br>
+                  <span style="color:#8F241E;" class="dark:text-amber-400 text-xl md:text-2xl font-bold block mt-1.5">გერმანული ენის კლასიკური კურსი ქართულად</span>
+                </h1>
+
+                <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-lg">
+                  აკადემიური სახელმძღვანელო <em>Schritte International Neu</em> და <em>Menschen</em> პროგრამის მიხედვით: 10 სისტემური ლექცია, 734 სიტყვიანი ლექსიკონი, ცოცხალი ორხმიანი დიალოგები და 36 ზმნის უღლების ცნობარი.
+                </p>
+              </div>
+
+              <div class="pt-6 mt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2.5 items-center">
+                <button onclick="window.DeutschApp.openLesson(1)" style="background:#171614;color:#FAF6EE;" class="hover:opacity-90 font-black px-5 py-3 rounded-lg shadow transition active:scale-95 text-xs uppercase tracking-wider">
+                  Lektion I • კურსის დაწყება →
+                </button>
+                <button onclick="window.DeutschApp.setTab('labs')" style="border:1px solid #C7BCA8;" class="bg-white dark:bg-slate-800 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:bg-slate-100 font-bold px-4 py-3 rounded-lg transition text-xs">
+                  Sprachlabor (7 ლაბი)
+                </button>
+                <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPhrasebookModal()" style="color:#8F241E;border:1px solid rgba(184,41,33,0.35);" class="px-4 py-3 rounded-lg font-extrabold text-xs hover:bg-rose-50 transition">
+                  Reiseführer • გზამკვლევი
+                </button>
+              </div>
             </div>
 
-            <h1 class="font-editorial text-3xl md:text-5xl font-black mb-4 leading-tight" style="color:#FAF6EC;">
-              Die deutsche Sprache.<br>
-              <span style="color:#FCD34D;font-size:0.74em;">გერმანული ენის კლასიკური აკადემია ქართულად</span>
-            </h1>
-
-            <p style="color:#E7E0D2;" class="text-sm md:text-base mb-7 leading-relaxed font-normal max-w-xl">
-              10 აკადემიური ლექცია, 734 სიტყვიანი ლექსიკონი სქესის ვიზუალური კოდირებით, ცოცხალი ორხმიანი გერმანული დიალოგები, 36 ზმნის უღლების ძრავა და D-A-CH რეგიონის კულტურა.
-            </p>
-
-            <div class="flex flex-wrap gap-3.5 items-center">
-              <button onclick="window.DeutschApp.openLesson(1)" style="background:linear-gradient(135deg,#F59E0B,#D97706);color:#141413;" class="hover:scale-105 font-black px-6 py-3.5 rounded-2xl shadow-lg transition active:scale-95 flex items-center gap-2 text-xs md:text-sm uppercase tracking-wider">
-                <span>📖 Lektion I • დაწყება</span>
-              </button>
-              <button onclick="window.DeutschApp.setTab('labs')" style="background:rgba(255,255,255,0.08);border:1px solid rgba(250,246,236,0.24);" class="hover:bg-white/15 text-white font-bold px-5 py-3.5 rounded-2xl backdrop-blur-md transition flex items-center gap-2 text-xs md:text-sm">
-                <span>🎙️ Sprachlabor (7 ლაბი)</span>
-              </button>
-              <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPhrasebookModal()" style="background:rgba(200,30,30,0.28);border:1px solid rgba(248,113,113,0.4);" class="hover:bg-white/15 text-white font-bold px-4 py-3.5 rounded-2xl transition flex items-center gap-1.5 text-xs">
-                <span>🧳 გერმანიის გზამკვლევი</span>
-              </button>
+            <!-- Right Column: Hand-Painted Ink & Gouache Berlin Illustration -->
+            <div class="lg:col-span-6 relative bg-[#F6F1E7] flex flex-col justify-between">
+              <img src="${(typeof window !== 'undefined' && window.DEUTSCH_ART_BASE_URL ? window.DEUTSCH_ART_BASE_URL : './assets/art')}/berlin-panorama.jpg" alt="Berlin — Brandenburger Tor, S-Bahn und Museumsinsel" class="w-full h-64 lg:h-full object-cover">
+              <div style="background:rgba(23,22,20,0.82);color:#FAF6EE;" class="px-4 py-2 text-[11px] flex items-center justify-between backdrop-blur-sm">
+                <span class="editorial-caption">Abb. 1 — Berlin-Mitte: Brandenburger Tor, S-Bahn &amp; Museumsinsel an der Spree</span>
+                <span class="german-folio-num text-[10px] text-amber-300 font-bold uppercase">TAFEL I</span>
+              </div>
             </div>
+
           </div>
-
-          <!-- Architectural German Monuments Vector Panorama (Brandenburger Tor + Fernsehturm + Kölner Dom + Bauhaus Sun) -->
-          <svg viewBox="0 0 420 270" class="hidden md:block absolute right-0 bottom-0 h-[92%] w-auto opacity-90 pointer-events-none select-none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Weimar Bauhaus Golden Sun & Geometric Ring -->
-            <circle cx="318" cy="74" r="46" fill="#E3A018" fill-opacity="0.16"/>
-            <circle cx="318" cy="74" r="62" stroke="#E3A018" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="4 4"/>
-            <!-- Kölner Dom Twin Spires (Left Silhouette) -->
-            <path d="M58 270V172L70 112L82 172V270H58Z" fill="#FAF5E8" fill-opacity="0.07"/>
-            <path d="M86 270V172L98 106L110 172V270H86Z" fill="#FAF5E8" fill-opacity="0.09"/>
-            <!-- Berliner Fernsehturm (Alexanderplatz TV Tower) -->
-            <line x1="368" y1="18" x2="368" y2="90" stroke="#FCD34D" stroke-opacity="0.55" stroke-width="2"/>
-            <circle cx="368" cy="104" r="14" fill="#C81E1E" fill-opacity="0.45" stroke="#FCD34D" stroke-opacity="0.6" stroke-width="1.5"/>
-            <path d="M364 118H372L376 270H360L364 118Z" fill="#FAF5E8" fill-opacity="0.14"/>
-            <!-- Brandenburger Tor Foreground Architectural Monument -->
-            <path d="M214 118L228 134H200L214 118Z" fill="#FCD34D" fill-opacity="0.7"/>
-            <rect x="132" y="136" width="164" height="10" rx="1.5" fill="#FDE68A" fill-opacity="0.32"/>
-            <rect x="138" y="149" width="152" height="6" fill="#C81E1E" fill-opacity="0.55"/>
-            <rect x="142" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="168" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="194" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="223" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="249" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="275" y="158" width="11" height="96" fill="#FAF5E8" fill-opacity="0.22"/>
-            <rect x="126" y="254" width="176" height="16" fill="#E3A018" fill-opacity="0.28"/>
-          </svg>
-        </div>
+        </section>
 
         <!-- Guided Daily Study Path (Duolingo/Babbel-Style Single Next Action Coach) -->
         ${(() => {
@@ -1309,29 +1295,32 @@
           const dueWords = getDueSRSWords();
           const dueCount = dueWords.length;
           return `
-            <div class="german-srs-surface rounded-3xl p-6 md:p-8 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 animate-fadeIn">
-              <div class="space-y-2 max-w-xl">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-300 font-extrabold text-[10px] uppercase tracking-wider">
-                    🧠 SM-2 Spaced Repetition სისტემა
-                  </span>
-                  <span class="text-xs text-blue-200">
-                    • ინტერვალური გამეორება
-                  </span>
-                </div>
-                <h2 class="text-xl md:text-2xl font-black">დღევანდელი 5-წუთიანი გამეორება</h2>
-                <p class="text-xs md:text-sm text-blue-200 leading-relaxed font-normal">
-                  ${dueCount > 0 
-                    ? `თქვენ გაქვთ <strong class="text-amber-400 font-black">${dueCount} სიტყვა</strong> განმეორებისთვის ოპტიმალურ დროს. რეგულარული 5-წუთიანი სესია გარანტირებულად გადაიტანს სიტყვებს გრძელვადიან მეხსიერებაში.`
-                    : `დღევანდელი ყველა ბარათი წარმატებით გამეორებულია! შემდეგი დაგეგმილი გამეორება გაიხსნება ხვალ.`}
-                </p>
+            <div class="german-srs-surface rounded-3xl overflow-hidden text-white shadow-xl grid grid-cols-1 md:grid-cols-12 items-stretch animate-fadeIn">
+              <div class="md:col-span-4 bg-[#F6F1E7] hidden md:block">
+                <img src="${(typeof window !== 'undefined' && window.DEUTSCH_ART_BASE_URL ? window.DEUTSCH_ART_BASE_URL : './assets/art')}/kaffeehaus-study.jpg" alt="Kaffeehaus Notizbuch" class="w-full h-full object-cover">
               </div>
+              <div class="md:col-span-8 p-6 md:p-8 flex flex-col justify-between gap-4">
+                <div class="space-y-2">
+                  <div class="flex items-center gap-2">
+                    <span style="background:rgba(227,160,24,0.2);color:#FDE68A;" class="px-2.5 py-0.5 rounded font-extrabold text-[10px] uppercase tracking-widest">
+                      KARTEIKASTEN • SM-2 გამეორება
+                    </span>
+                    <span class="editorial-caption text-slate-300">Kaffeehaus-Lektüre</span>
+                  </div>
+                  <h2 class="font-editorial text-xl md:text-2xl font-black">დღევანდელი 5-წუთიანი გამეორება</h2>
+                  <p class="text-xs md:text-sm text-slate-300 leading-relaxed font-normal">
+                    ${dueCount > 0 
+                      ? `თქვენ გაქვთ <strong class="text-amber-400 font-black">${dueCount} სიტყვა</strong> განმეორებისთვის ოპტიმალურ დროს. ყოველდღიური მოკლე სესია სიტყვებს მყარად გადაიტანს აქტიურ მეხსიერებაში.`
+                      : `დღევანდელი ყველა ბარათი წარმატებით გამეორებულია! შემდეგი დაგეგმილი გამეორება გაიხსნება ხვალ.`}
+                  </p>
+                </div>
 
-              <div class="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
-                <button onclick="window.DeutschApp.startDailySRSReview()" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2 whitespace-nowrap">
-                  <span>🚀 ${dueCount > 0 ? `გამეორების დაწყება (${dueCount} სიტყვა)` : 'დამატებითი ვარჯიში'}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-slate-950/10 text-[10px] font-black">+15 XP</span>
-                </button>
+                <div>
+                  <button onclick="window.DeutschApp.startDailySRSReview()" style="background:#E3A018;color:#141413;" class="px-5 py-3 rounded-lg hover:opacity-95 font-black text-xs shadow transition active:scale-95 inline-flex items-center gap-2">
+                    <span>${dueCount > 0 ? `გამეორების დაწყება (${dueCount} სიტყვა)` : 'დამატებითი ვარჯიში'}</span>
+                    <span class="px-2 py-0.5 rounded bg-black/10 text-[10px] font-black">+15 XP</span>
+                  </button>
+                </div>
               </div>
             </div>
           `;
@@ -1366,14 +1355,14 @@
           <div>
             <div class="flex items-start justify-between mb-4">
               <div class="flex items-center gap-3.5">
-                <div style="background:linear-gradient(145deg,#FAF5E8,#EFE6D2);border:1px solid #DFD3BA;" class="w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                  <span class="text-2xl leading-none">${l.icon}</span>
-                  <span class="german-folio-num text-[9px] font-black text-slate-700 mt-0.5">NR.${String(l.id).padStart(2, '0')}</span>
+                <div style="background:#171614;color:#FAF6EE;border:1px solid #C88A1E;" class="w-12 h-12 rounded-lg flex flex-col items-center justify-center shrink-0 group-hover:scale-105 transition-transform shadow-sm">
+                  <span class="text-[8px] font-bold tracking-widest text-amber-300 uppercase">KAP.</span>
+                  <span class="german-folio-num text-base font-black leading-none mt-0.5">${String(l.id).padStart(2, '0')}</span>
                 </div>
                 <div>
                   <div class="flex items-center gap-2">
-                    <span style="color:#B91C1C;" class="german-folio-num text-xs font-black tracking-widest uppercase">LEKTION ${String(l.id).padStart(2, '0')}</span>
-                    <span style="background:#181816;color:#FDE68A;" class="text-[10px] font-bold px-2 py-0.5 rounded">${l.level || 'CEFR A1'}</span>
+                    <span style="color:#8F241E;" class="german-folio-num text-[11px] font-black tracking-widest uppercase">LEKTION ${String(l.id).padStart(2, '0')}</span>
+                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300">${l.level || 'CEFR A1'}</span>
                   </div>
                   <h3 class="font-editorial text-lg font-extrabold text-slate-900 dark:text-white leading-snug mt-0.5">${escapeHtml(l.title_ka)}</h3>
                 </div>
@@ -1695,23 +1684,28 @@
 
         <!-- TAB CONTENT 3: Cultural Notes (DACH) -->
         <div id="lesson-panel-culture" class="hidden space-y-6">
-          <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm">
-            <div class="flex items-center gap-3 mb-4">
-              <span class="text-4xl">💡</span>
-              <div>
-                <h3 class="text-xl font-black text-slate-900 dark:text-white">კულტურული ცნობარი: D-A-CH რეგიონი</h3>
-                <p class="text-xs text-slate-500 font-medium">გერმანია (D) • ავსტრია (A) • შვეიცარია (CH) — წეს-ჩვეულებები და ეტიკეტი</p>
+          <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl overflow-hidden shadow-sm">
+            <div class="grid grid-cols-1 md:grid-cols-12 items-stretch">
+              <div class="md:col-span-5 bg-[#F6F1E7]">
+                <img src="${(typeof window !== 'undefined' && window.DEUTSCH_ART_BASE_URL ? window.DEUTSCH_ART_BASE_URL : './assets/art')}/dach-alps-train.jpg" alt="D-A-CH Alpen & Fachwerkdorf" class="w-full h-52 md:h-full object-cover">
+              </div>
+              <div class="md:col-span-7 p-6 md:p-8 flex flex-col justify-center space-y-4">
+                <div>
+                  <span style="color:#8F241E;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block mb-1">LANDESKUNDE • D-A-CH</span>
+                  <h3 class="font-editorial text-xl font-black text-slate-900 dark:text-white">კულტურული ცნობარი: D-A-CH რეგიონი</h3>
+                  <p class="text-xs text-slate-500 font-medium">გერმანია (D) • ავსტრია (A) • შვეიცარია (CH) — ტრადიცია და ეტიკეტი</p>
+                </div>
+
+                ${lesson.cultural_notes ? `
+                  <div class="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-2">
+                    <h4 class="font-editorial font-black text-base text-amber-900 dark:text-amber-200">${escapeHtml(lesson.cultural_notes.title || 'კულტურული ნიუანსები')}</h4>
+                    <p class="text-xs md:text-sm text-amber-900 dark:text-amber-300 leading-relaxed font-normal">${escapeHtml(lesson.cultural_notes.content_ka)}</p>
+                  </div>
+                ` : `
+                  <p class="text-sm text-slate-500">ამ გაკვეთილის კულტურული ცნობარი მალე განახლდება.</p>
+                `}
               </div>
             </div>
-
-            ${lesson.cultural_notes ? `
-              <div class="p-6 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 space-y-3">
-                <h4 class="font-black text-base text-amber-900 dark:text-amber-200">${escapeHtml(lesson.cultural_notes.title || 'კულტურული ნიუანსები')}</h4>
-                <p class="text-xs md:text-sm text-amber-900 dark:text-amber-300 leading-relaxed font-normal">${escapeHtml(lesson.cultural_notes.content_ka)}</p>
-              </div>
-            ` : `
-              <p class="text-sm text-slate-500">ამ გაკვეთილის კულტურული ცნობარი მალე განახლდება.</p>
-            `}
           </div>
         </div>
 
