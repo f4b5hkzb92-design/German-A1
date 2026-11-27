@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#2563eb">
   
   <!-- Standalone 100% Offline Stylesheet (Zero Network Dependency) -->
-  <link rel="stylesheet" href="css/style.css?v=17">
+  <link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col antialiased pb-20 md:pb-0">
 
@@ -98,6 +98,10 @@
             <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openAudioCourseModal()" class="editorial-icon-btn px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs font-bold flex items-center gap-1.5" title="Hands-Free აუდიო-კურსი">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1"/><rect x="17" y="13" width="4" height="6" rx="1"/></svg>
               <span class="hidden xl:inline">აუდიო</span>
+            </button>
+            <button onclick="window.DeutschExtras && window.DeutschExtras.openVisaInterviewModal()" class="editorial-icon-btn px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs font-bold flex items-center gap-1.5" title="საელჩოს, Au-Pair & Ausbildung გასაუბრება">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="hidden xl:inline">ვიზა</span>
             </button>
             <button onclick="window.DeutschProFeatures && window.DeutschProFeatures.openPhrasebookModal()" class="editorial-icon-btn px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-xs font-bold flex items-center gap-1.5" title="გერმანიის გზამკვლევი">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v17H6.5A2.5 2.5 0 0 1 4 17.5v-12Z"/><path d="M8 7h7M8 11h5" stroke-linecap="round"/></svg>
@@ -241,12 +245,13 @@
   <div id="modal-container"></div>
 
   <!-- Scripts -->
-  <script src="js/data.js?v=17"></script>
-  <script src="js/audio_manifest.js?v=17"></script>
-  <script src="js/cloud_sync.js?v=17"></script>
-  <script src="js/monetization.js?v=17"></script>
-  <script src="js/pro_features.js?v=17"></script>
-  <script src="js/app.js?v=17"></script>
+  <script src="js/data.js?v=18"></script>
+  <script src="js/audio_manifest.js?v=18"></script>
+  <script src="js/cloud_sync.js?v=18"></script>
+  <script src="js/monetization.js?v=18"></script>
+  <script src="js/pro_features.js?v=18"></script>
+  <script src="js/akademie_extras.js?v=18"></script>
+  <script src="js/app.js?v=18"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

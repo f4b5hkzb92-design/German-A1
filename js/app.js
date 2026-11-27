@@ -1001,7 +1001,7 @@
         : './audio/tts';
 
       if (preferMale && window.DEUTSCH_MALE_AUDIO_SET && window.DEUTSCH_MALE_AUDIO_SET.has(clipHash)) {
-        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3?v=16`;
+        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3?v=18`;
         playHtmlAudioUrl(maleMp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -1009,7 +1009,7 @@
       }
 
       if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
-        const mp3Url = `${audioBase}/${clipHash}.mp3?v=16`;
+        const mp3Url = `${audioBase}/${clipHash}.mp3?v=18`;
         playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -1412,6 +1412,7 @@
 
     html += `
           </div>
+          ${window.DeutschExtras ? window.DeutschExtras.renderLessonsFooterShowcase() : ''}
         </div>
       </div>
     `;
@@ -1441,6 +1442,11 @@
             <span>← ყველა გაკვეთილზე დაბრუნება</span>
           </button>
           <div class="flex items-center gap-2">
+            ${window.DeutschExtras ? `
+              <button onclick="window.DeutschExtras.openLessonSummarySheet(${lesson.id})" class="text-xs font-black px-2.5 py-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 transition">
+                🖨️ კონსპექტი
+              </button>
+            ` : ''}
             <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">
               A1 მოდული ${lesson.id} / 10
             </span>
@@ -3591,6 +3597,7 @@
                 <span>🐢 0.7x</span>
               </button>
             </div>
+            ${window.DeutschExtras ? window.DeutschExtras.renderArticleHintBar(currentWord) : ''}
           </div>
 
           <div class="grid grid-cols-3 gap-3 md:gap-4">
@@ -4101,6 +4108,19 @@ ${escapeHtml(item.text_de)}
         <div class="p-3 bg-purple-50/70 dark:bg-slate-700/40 rounded-xl text-xs text-purple-900 dark:text-purple-200 font-medium">
           ℹ️ <strong>პედაგოგიური შენიშვნა:</strong> მიკროფონის ჩანაწერი განკუთვნილია თვითშეფასებისთვის — მოუსმინეთ საკუთარ ხმას და შეადარეთ გერმანულ მოდელს. Deutsch A1 Pro არ იგონებს ცრუ AI ქულებს.
         </div>
+
+        ${window.DeutschExtras ? `
+          <div style="background:#FAF5E8;border:1px solid #C88A1E;color:#171614;" class="p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div>
+              <span class="font-black block">🎓 Goethe A1 Sprechen ბარათები &amp; თბილისის საელჩოს გასაუბრება</span>
+              <span class="text-stone-600">ივარჯიშეთ ოფიციალურ Wortkarten / Bitten-Karten ბარათებზე და სავიზო/Au-Pair შეკითხვებზე</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="window.DeutschExtras.openGoetheOralModal()" class="german-cta-btn px-3.5 py-2 rounded-xl font-black">🗂️ Wortkarten</button>
+              <button type="button" onclick="window.DeutschExtras.openVisaInterviewModal()" style="background:#171614;color:#FAF5E8;" class="px-3.5 py-2 rounded-xl font-black">🏛️ ვიზა / Au-Pair</button>
+            </div>
+          </div>
+        ` : ''}
 
         <!-- Recording & Playback Studio Card -->
         <div class="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white text-center space-y-4 shadow-xl">
@@ -5192,6 +5212,8 @@ ${escapeHtml(item.text_de)}
             ` : ''}
           </div>
         </div>
+
+        ${window.DeutschExtras ? window.DeutschExtras.renderExamOralCompanionBanner() : ''}
 
         <!-- Module Filter Tabs -->
         <div class="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -8204,7 +8226,10 @@ ${escapeHtml(item.text_de)}
       }
     },
 
-    // Audio Speed
+    // Audio Speed & Voice Profile Helper
+    speakWithProfile: function (text, btn, profile) {
+      speakGerman(text, btn, undefined, undefined, profile);
+    },
     setSpeed: function (speed) {
       state.speechRate = speed;
       document.querySelectorAll('.speed-btn').forEach(btn => {
