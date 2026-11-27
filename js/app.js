@@ -1001,7 +1001,7 @@
         : './audio/tts';
 
       if (preferMale && window.DEUTSCH_MALE_AUDIO_SET && window.DEUTSCH_MALE_AUDIO_SET.has(clipHash)) {
-        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3?v=18`;
+        const maleMp3Url = `${audioBase}/m_${clipHash}.mp3?v=19`;
         playHtmlAudioUrl(maleMp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -1009,7 +1009,7 @@
       }
 
       if (window.DEUTSCH_NEURAL_AUDIO_SET.has(clipHash)) {
-        const mp3Url = `${audioBase}/${clipHash}.mp3?v=18`;
+        const mp3Url = `${audioBase}/${clipHash}.mp3?v=19`;
         playHtmlAudioUrl(mp3Url, myToken, buttonElement, onEndCallback, mp3PlaybackSpeed, () => {
           speakWithWebSpeech(cleanText, buttonElement, onEndCallback, requestedRate);
         });
@@ -1632,7 +1632,8 @@
                 <h3 class="text-xl font-black text-slate-900 dark:text-white">რეალური გერმანული დიალოგები</h3>
                 <p class="text-xs text-slate-500 font-medium">გაავარჯიშეთ რეალური მეტყველება და ინტონაცია ქართულ თარგმანთან შედარებით:</p>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${window.DeutschExtras ? window.DeutschExtras.renderLessonDialogueToolbar(lesson.id) : ''}
                 <button id="btn-play-all-dialogue" onclick="window.DeutschApp.toggleSequentialDialogue(${lesson.id})" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-extrabold shadow-md transition flex items-center gap-2">
                   <span>▶️ მთლიანი დიალოგის მოსმენა</span>
                 </button>
@@ -4941,6 +4942,8 @@ ${escapeHtml(item.text_de)}
           <h1 class="text-3xl font-black text-slate-900 dark:text-white">გრამატიკის შემაჯამებელი ცხრილები & უღლება</h1>
           <p class="text-xs text-slate-500">36 ზმნის ცოცხალი უღლება, არტიკლები, კუთვნილებითი ნაცვალსახელები, წინდებულები და V2 სიტყვათწყობა</p>
         </div>
+
+        ${window.DeutschExtras ? window.DeutschExtras.renderGrammarQuickStudiosBanner() : ''}
 
         ${window.DeutschProFeatures ? window.DeutschProFeatures.renderVerbConjugatorHtml() : ''}
 
