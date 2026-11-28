@@ -1437,3 +1437,283 @@ html:not(.dark) .text-indigo-700 {
   .lg\:border-b-0 { border-bottom-width: 0 !important; }
   .lg\:border-r { border-right-width: 1px; border-right-style: solid; }
 }
+
+/* ==========================================================================
+   AUTHENTIC GERMAN ACTIVITY STUDIOS:
+   02 DUDEN-WÖRTERBUCH • 03 LUHMANN-ZETTELKASTEN • 04 BAUHAUS-PRÜFSTAND • 06 BRAUN-TONSTUDIO
+   ========================================================================== */
+
+/* --- 02. DUDEN / WAHRIG LEXIKON SYSTEM --- */
+.duden-masthead {
+  background-color: #FAF6EC;
+  border: 1px solid #D5CBB8;
+  border-top: 3.5px solid #181816;
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 26px -12px rgba(24, 24, 22, 0.12);
+  overflow: hidden;
+}
+html.dark .duden-masthead {
+  background-color: #191B20;
+  border-color: rgba(227, 160, 24, 0.24);
+  border-top: 3.5px solid #E3A018;
+}
+
+.duden-entry {
+  position: relative;
+  background-color: #FCF9F2;
+  border: 1px solid #DED5C3;
+  border-radius: 0.375rem;
+  padding: 1rem 1.125rem 1rem 1.25rem;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+html.dark .duden-entry {
+  background-color: #1B1D22;
+  border-color: rgba(255, 255, 255, 0.09);
+}
+.duden-entry:hover {
+  border-color: #B89B67;
+  box-shadow: 0 10px 22px -12px rgba(24, 24, 22, 0.16);
+}
+.duden-spine-der { border-left: 4px solid #1B3B5A !important; }
+.duden-spine-die { border-left: 4px solid #9B2226 !important; }
+.duden-spine-das { border-left: 4px solid #23533A !important; }
+.duden-spine-pl  { border-left: 4px solid #9A6B21 !important; }
+.duden-spine-neutral { border-left: 4px solid #6B665C !important; }
+
+.duden-genus-tag {
+  display: inline-block;
+  font-family: 'Iowan Old Style', 'Palatino', 'Georgia', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+}
+.duden-genus-der { background: rgba(27, 59, 90, 0.11); color: #1B3B5A; border: 1px solid rgba(27, 59, 90, 0.25); }
+.duden-genus-die { background: rgba(155, 34, 38, 0.10); color: #9B2226; border: 1px solid rgba(155, 34, 38, 0.25); }
+.duden-genus-das { background: rgba(35, 83, 58, 0.11); color: #23533A; border: 1px solid rgba(35, 83, 58, 0.25); }
+.duden-genus-pl  { background: rgba(154, 107, 33, 0.12); color: #855816; border: 1px solid rgba(154, 107, 33, 0.28); }
+html.dark .duden-genus-der { background: rgba(59, 130, 246, 0.18); color: #93C5FD; border-color: rgba(147, 197, 253, 0.3); }
+html.dark .duden-genus-die { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; border-color: rgba(253, 164, 175, 0.3); }
+html.dark .duden-genus-das { background: rgba(16, 185, 129, 0.18); color: #6EE7B7; border-color: rgba(110, 231, 183, 0.3); }
+html.dark .duden-genus-pl  { background: rgba(245, 158, 11, 0.18); color: #FCD34D; border-color: rgba(252, 211, 77, 0.3); }
+
+/* --- 03. NIKLAS LUHMANN ZETTELKASTEN (DIN A6 RULED INDEX CARD) --- */
+.zettelkasten-card-front {
+  background-color: #FCF8EE !important;
+  background-image:
+    linear-gradient(to bottom, transparent 0px, transparent 46px, #9B2226 46px, #9B2226 48px, transparent 48px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(180, 168, 144, 0.26) 31px, rgba(180, 168, 144, 0.26) 32px) !important;
+  border: 1.5px solid #CFC3AC !important;
+  border-radius: 0.45rem !important;
+  box-shadow: 0 16px 32px -14px rgba(24, 24, 22, 0.22), 0 3px 0 #E6DEC8, 0 6px 0 #CFC3AC !important;
+}
+html.dark .zettelkasten-card-front {
+  background-color: #1D1F24 !important;
+  background-image:
+    linear-gradient(to bottom, transparent 0px, transparent 46px, #B82921 46px, #B82921 48px, transparent 48px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(255, 255, 255, 0.05) 31px, rgba(255, 255, 255, 0.05) 32px) !important;
+  border-color: rgba(227, 160, 24, 0.32) !important;
+  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.6), 0 3px 0 #282B33, 0 6px 0 #15171C !important;
+}
+
+.zettelkasten-card-back {
+  background-color: #F6EFE0 !important;
+  background-image:
+    linear-gradient(to bottom, transparent 0px, transparent 46px, #1B3B5A 46px, #1B3B5A 48px, transparent 48px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(170, 158, 136, 0.22) 31px, rgba(170, 158, 136, 0.22) 32px) !important;
+  border: 1.5px solid #C5B89E !important;
+  border-radius: 0.45rem !important;
+  box-shadow: 0 16px 32px -14px rgba(24, 24, 22, 0.22) !important;
+}
+html.dark .zettelkasten-card-back {
+  background-color: #191C22 !important;
+  background-image:
+    linear-gradient(to bottom, transparent 0px, transparent 46px, #E3A018 46px, #E3A018 48px, transparent 48px),
+    repeating-linear-gradient(to bottom, transparent 0px, transparent 31px, rgba(255, 255, 255, 0.05) 31px, rgba(255, 255, 255, 0.05) 32px) !important;
+  border-color: rgba(227, 160, 24, 0.4) !important;
+}
+
+.braun-key {
+  border-radius: 0.375rem;
+  border: 1px solid #CFC3AC;
+  border-bottom-width: 3px;
+  background: #FAF6EC;
+  color: #181816;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.braun-key:hover {
+  background: #F2EBD9;
+  border-color: #A8997E;
+}
+.braun-key:active {
+  transform: translateY(1px);
+  border-bottom-width: 1.5px;
+}
+html.dark .braun-key {
+  background: #22252C;
+  border-color: #383C47;
+  color: #F3EFE6;
+}
+
+/* --- 04. BAUHAUS DESSAU / BRAUN ATELIER TRAINER WORKBENCH --- */
+.bauhaus-register {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  background-color: #EFE9DA;
+  border: 1px solid #D5CBB8;
+  border-radius: 0.45rem;
+}
+@media (min-width: 640px) {
+  .bauhaus-register {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+html.dark .bauhaus-register {
+  background-color: #181A1F;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.bauhaus-reg-btn {
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.3rem;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 800;
+  color: #4A453D;
+  border: 1px solid transparent;
+  transition: all 0.16s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+html.dark .bauhaus-reg-btn {
+  color: #B8B2A6;
+}
+.bauhaus-reg-btn:hover {
+  background-color: rgba(255, 255, 255, 0.65);
+  color: #181816;
+}
+html.dark .bauhaus-reg-btn:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #FAF6EC;
+}
+.bauhaus-reg-btn.is-active {
+  background-color: #181816 !important;
+  color: #FAF5E8 !important;
+  border-color: #181816 !important;
+  box-shadow: inset 0 -2.5px 0 #C81E1E;
+}
+html.dark .bauhaus-reg-btn.is-active {
+  background-color: #28241E !important;
+  color: #FDE68A !important;
+  border-color: rgba(227, 160, 24, 0.45) !important;
+  box-shadow: inset 0 -2.5px 0 #E3A018;
+}
+
+.braun-counter-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: #181816;
+  color: #FAF5E8;
+  border: 1px solid #38332C;
+  border-radius: 0.45rem;
+  overflow: hidden;
+}
+.braun-counter-cell {
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.braun-counter-cell + .braun-counter-cell {
+  border-left: 1px solid #322E27;
+}
+
+.bauhaus-specimen-plate {
+  position: relative;
+  background-color: #FCF9F2;
+  border: 1.5px solid #2A2622;
+  border-radius: 0.45rem;
+  box-shadow: 6px 6px 0 rgba(24, 24, 22, 0.08);
+}
+html.dark .bauhaus-specimen-plate {
+  background-color: #1B1D23;
+  border-color: rgba(227, 160, 24, 0.42);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+.genus-key {
+  position: relative;
+  padding: 1.1rem 0.75rem;
+  border-radius: 0.4rem;
+  border: 1.5px solid #2A2622;
+  border-bottom-width: 4px;
+  background-color: #FCF9F2;
+  color: #181816;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+html.dark .genus-key {
+  background-color: #1E2027;
+  color: #FAF5E8;
+  border-color: #3E424E;
+}
+.genus-key:hover {
+  transform: translateY(-2px);
+}
+.genus-key:active {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+.genus-key-der { border-top: 5px solid #1B3B5A !important; }
+.genus-key-die { border-top: 5px solid #9B2226 !important; }
+.genus-key-das { border-top: 5px solid #23533A !important; }
+.genus-key-der:hover { background-color: #EEF3F8; }
+.genus-key-die:hover { background-color: #FBF0F0; }
+.genus-key-das:hover { background-color: #EEF6F1; }
+html.dark .genus-key-der:hover { background-color: #1E293B; }
+html.dark .genus-key-die:hover { background-color: #2D1B20; }
+html.dark .genus-key-das:hover { background-color: #172B22; }
+
+/* --- 06. BERLINER RUNDFUNK & BRAUN TONSTUDIO SPRACHLABOR --- */
+.tonstudio-deck {
+  background: linear-gradient(160deg, #191816 0%, #24211D 55%, #161513 100%);
+  color: #F5EFE4;
+  border: 1.5px solid #3D362D;
+  border-top: 3px solid #C88A1E;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 16px 32px -14px rgba(15, 14, 12, 0.45);
+}
+
+.manuskript-sheet {
+  background-color: #FCF8EE;
+  border: 1px solid #D4C8B0;
+  border-left: 4px solid #181816;
+  border-radius: 0.375rem;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 8px 20px -10px rgba(24, 24, 22, 0.12);
+  color: #1B1917;
+}
+html.dark .manuskript-sheet {
+  background-color: #1D1F25;
+  border-color: rgba(255, 255, 255, 0.12);
+  border-left: 4px solid #E3A018;
+  color: #EFECE4;
+}
+
+.amt-formular-sheet {
+  background-color: #FAF7F0;
+  border: 1.5px solid #2A2622;
+  border-radius: 0.35rem;
+  padding: 1.5rem;
+}
+html.dark .amt-formular-sheet {
+  background-color: #1B1D23;
+  border-color: rgba(227, 160, 24, 0.35);
+}
+

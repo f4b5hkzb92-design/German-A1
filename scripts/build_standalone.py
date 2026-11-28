@@ -15,6 +15,8 @@ def embed_assets(text: str) -> str:
         "assets/art/berlin-panorama.jpg",
         "assets/art/kaffeehaus-study.jpg",
         "assets/art/dach-alps-train.jpg",
+        "assets/art/heidelberg-library.jpg",
+        "assets/art/berlin-tonstudio.jpg",
     ]:
         p = ROOT / rel
         if p.exists():

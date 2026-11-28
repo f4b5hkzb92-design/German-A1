@@ -2425,11 +2425,12 @@
   }
 
   // ==========================================================================
-  // TAB 2: FULL LEXICON (734 WORDS)
+  // TAB 2: FULL LEXICON — DUDEN & WAHRIG WÖRTERBUCH EDITION
   // ==========================================================================
   function renderLexicon(container) {
     const dict = window.GERMAN_A1_DATA.dictionary;
     const categories = ['all', ...new Set(dict.map(w => w.category).filter(Boolean))];
+    const artBase = (typeof window !== 'undefined' && window.DEUTSCH_ART_BASE_URL) ? window.DEUTSCH_ART_BASE_URL : './assets/art';
 
     const q = state.lexiconSearch.toLowerCase().trim();
     const filtered = dict.filter(w => {
@@ -2449,134 +2450,148 @@
       );
     });
 
+    const favCount = (userData.favoriteWords || []).length;
+
     let html = `
       <div class="max-w-6xl mx-auto space-y-6 animate-fadeIn pb-16">
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 md:p-8 shadow-sm">
-          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div>
-              <div class="flex items-center gap-2">
-                <h1 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">A1 სრული ლექსიკონი</h1>
-                <span class="px-2 py-0.5 text-[10px] font-black bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-md">734 სიტყვა</span>
+        <!-- Duden / Heidelberger Wörterbuch Editorial Masthead -->
+        <div class="duden-masthead">
+          <div class="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+            <div class="lg:col-span-7 p-6 md:p-8 flex flex-col justify-between space-y-5 lg:border-r border-slate-200 dark:border-slate-800">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span style="color:#9B2226;" class="german-folio-num text-[11px] font-black uppercase tracking-widest">
+                    DEUTSCHES WÖRTERBUCH • BAND I (CEFR A1)
+                  </span>
+                  <span class="german-folio-num text-xs font-black text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 px-2.5 py-0.5 rounded">
+                    ${filtered.length} / ${dict.length} STICHWÖRTER
+                  </span>
+                </div>
+                <h1 class="font-editorial text-2xl md:text-4xl font-black text-slate-900 dark:text-white leading-tight">
+                  Lexikon der deutschen Sprache
+                </h1>
+                <p class="text-xs md:text-sm text-slate-600 dark:text-slate-400 font-medium">
+                  აკადემიური გერმანულ-ქართული ლექსიკონი სქესის, მრავლობითის, კონტექსტური ციტატებისა და სტუდიური წარმოთქმის მითითებით
+                </p>
               </div>
-              <p class="text-xs text-slate-500 font-medium">აკადემიური გერმანულ-ქართული ლექსიკონი აუდიო გამოთქმითა და მაგალითებით</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold px-3 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 rounded-xl">
-                ნაპოვნია: ${filtered.length} სიტყვა
-              </span>
-            </div>
-          </div>
 
-          <!-- Search & Filter Controls -->
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
-            <div class="md:col-span-2 relative">
-              <input type="text" id="lexicon-search-input" value="${escapeHtml(state.lexiconSearch)}" oninput="window.DeutschApp.onLexiconSearch(this.value)" placeholder="ძებნა გერმანულად ან ქართულად..." class="w-full px-4 py-3 pl-11 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:border-blue-500 text-xs md:text-sm font-medium">
-              <span class="absolute left-4 top-3 text-slate-400">🔍</span>
-              ${state.lexiconSearch ? `
-                <button onclick="window.DeutschApp.clearLexiconSearch()" class="absolute right-4 top-3 text-slate-400 hover:text-slate-600 text-xs">✕</button>
-              ` : ''}
+              <!-- Search & Thematic Register -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div class="sm:col-span-2 relative">
+                  <input type="text" id="lexicon-search-input" value="${escapeHtml(state.lexiconSearch)}" oninput="window.DeutschApp.onLexiconSearch(this.value)" placeholder="საძიებო სიტყვა (Deutsch / ქართული)..." class="w-full px-4 py-2.5 pl-10 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-slate-900 text-xs md:text-sm font-semibold">
+                  <svg class="w-4 h-4 absolute left-3.5 top-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
+                  ${state.lexiconSearch ? `
+                    <button onclick="window.DeutschApp.clearLexiconSearch()" class="absolute right-3.5 top-2.5 text-slate-400 hover:text-slate-700 text-xs font-black">✕</button>
+                  ` : ''}
+                </div>
+                <div>
+                  <select onchange="window.DeutschApp.onLexiconCategory(this.value)" class="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none text-xs font-bold">
+                    ${categories.map(c => `
+                      <option value="${escapeHtml(c)}" ${state.lexiconCategory === c ? 'selected' : ''}>
+                        ${c === 'all' ? 'ყველა რუბრიკა (A–Z)' : escapeHtml(c)}
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+              </div>
+
+              <!-- Genus & Wortart Register Bar -->
+              <div class="flex flex-wrap items-center gap-1.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="window.DeutschApp.onLexiconGender('all')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'all' ? 'bg-slate-900 text-white dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+                  Alle · ყველა
+                </button>
+                <button onclick="window.DeutschApp.onLexiconGender('der')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'der' ? 'text-white shadow-sm' : 'duden-genus-der'}" style="${state.lexiconGender === 'der' ? 'background:#1B3B5A;color:#fff;' : ''}">
+                  der · Mask.
+                </button>
+                <button onclick="window.DeutschApp.onLexiconGender('die')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'die' ? 'text-white shadow-sm' : 'duden-genus-die'}" style="${state.lexiconGender === 'die' ? 'background:#9B2226;color:#fff;' : ''}">
+                  die · Fem./Pl.
+                </button>
+                <button onclick="window.DeutschApp.onLexiconGender('das')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'das' ? 'text-white shadow-sm' : 'duden-genus-das'}" style="${state.lexiconGender === 'das' ? 'background:#23533A;color:#fff;' : ''}">
+                  das · Neutr.
+                </button>
+                <button onclick="window.DeutschApp.onLexiconGender('verbs')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'verbs' ? 'bg-slate-900 text-white' : 'duden-genus-pl'}">
+                  Verben · ზმნები
+                </button>
+                <button onclick="window.DeutschApp.onLexiconGender('favorites')" class="px-3 py-1.5 rounded text-xs font-black transition ${state.lexiconGender === 'favorites' ? 'bg-amber-500 text-slate-950' : 'bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+                  ★ Merkliste (${favCount})
+                </button>
+                <button onclick="window.DeutschApp.trainFavoritesFlashcards()" class="sm:ml-auto german-cta-btn px-3.5 py-1.5 rounded text-xs font-black transition">
+                  Karteikasten · ვარჯიში →
+                </button>
+              </div>
             </div>
 
-            <div>
-              <select onchange="window.DeutschApp.onLexiconCategory(this.value)" class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600 focus:outline-none focus:border-blue-500 text-xs font-bold">
-                ${categories.map(c => `
-                  <option value="${escapeHtml(c)}" ${state.lexiconCategory === c ? 'selected' : ''}>
-                    ${c === 'all' ? 'ყველა თემატიკა (კატეგორია)' : escapeHtml(c)}
-                  </option>
-                `).join('')}
-              </select>
+            <!-- Right 5 Cols: Heidelberg Library & Zettelkasten Illustration -->
+            <div class="lg:col-span-5 relative bg-[#EDE6D6] dark:bg-slate-900 flex flex-col justify-end min-h-[200px]">
+              <img src="${artBase}/heidelberg-library.jpg" alt="Universitätsbibliothek & Zettelkasten" class="w-full h-52 lg:h-full object-cover">
+              <div style="background:linear-gradient(to top, rgba(20,19,17,0.86), rgba(20,19,17,0.05));" class="absolute inset-x-0 bottom-0 p-4 text-white">
+                <p class="editorial-caption text-amber-100/95">Abb. II — Lesesaal &amp; Zettelkasten-Archiv nach deutschem Wörterbuchstandard</p>
+              </div>
             </div>
-          </div>
-
-          <!-- Quick Gender & Type Filter Buttons -->
-          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
-            <button onclick="window.DeutschApp.onLexiconGender('all')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-              ყველა
-            </button>
-            <button onclick="window.DeutschApp.onLexiconGender('der')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'der' ? 'bg-blue-600 text-white shadow' : 'badge-der'}">
-              der (მამრობითი)
-            </button>
-            <button onclick="window.DeutschApp.onLexiconGender('die')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'die' ? 'bg-rose-600 text-white shadow' : 'badge-die'}">
-              die (მდედრობითი/მრ.)
-            </button>
-            <button onclick="window.DeutschApp.onLexiconGender('das')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'das' ? 'bg-emerald-600 text-white shadow' : 'badge-das'}">
-              das (საშუალო)
-            </button>
-            <button onclick="window.DeutschApp.onLexiconGender('verbs')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'verbs' ? 'bg-amber-600 text-white shadow' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
-              ზმნები
-            </button>
-            <button onclick="window.DeutschApp.onLexiconGender('favorites')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${state.lexiconGender === 'favorites' ? 'bg-yellow-500 text-white shadow' : 'bg-yellow-50 text-yellow-700 border border-yellow-200'}">
-              ⭐ რჩეულები (${(userData.favoriteWords || []).length})
-            </button>
-            <button onclick="window.DeutschApp.trainFavoritesFlashcards()" class="sm:ml-auto px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white shadow-sm flex items-center gap-1.5 transition active:scale-95">
-              <span>⚡ რჩეულების გავარჯიშება (Flashcards)</span>
-            </button>
           </div>
         </div>
 
-        <!-- Dictionary Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- Two-Column Duden Print Dictionary Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
     `;
 
     filtered.forEach(w => {
-      let badgeClass = 'bg-slate-100 text-slate-700';
-      let genderAccent = 'border-slate-200 dark:border-slate-700';
-      let genderDot = '📘';
+      let spineClass = 'duden-spine-neutral';
+      let genusClass = 'duden-genus-pl';
+      let genusAbbr = w.pos || '';
       if (w.gender === 'm') {
-        badgeClass = 'badge-der';
-        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-blue-500';
-        genderDot = '🟦';
+        spineClass = 'duden-spine-der';
+        genusClass = 'duden-genus-der';
+        genusAbbr = 'der · Mask.';
       } else if (w.gender === 'f') {
-        badgeClass = 'badge-die';
-        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-rose-500';
-        genderDot = '🟥';
+        spineClass = 'duden-spine-die';
+        genusClass = 'duden-genus-die';
+        genusAbbr = 'die · Fem.';
       } else if (w.gender === 'n') {
-        badgeClass = 'badge-das';
-        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-emerald-500';
-        genderDot = '🟩';
+        spineClass = 'duden-spine-das';
+        genusClass = 'duden-genus-das';
+        genusAbbr = 'das · Neutr.';
       } else if (w.gender === 'pl') {
-        badgeClass = 'badge-pl';
-        genderAccent = 'border-slate-200 dark:border-slate-700 border-l-4 border-l-amber-500';
-        genderDot = '🟨';
+        spineClass = 'duden-spine-pl';
+        genusClass = 'duden-genus-pl';
+        genusAbbr = 'die · Pl.';
       }
 
       const isFav = (userData.favoriteWords || []).includes(w.id);
 
       html += `
-        <div class="bg-white dark:bg-slate-800 border ${genderAccent} rounded-2xl p-4 hover:shadow-md transition flex items-start justify-between gap-4">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-2 mb-1">
-              <span class="text-xs select-none" title="სქესის ვიზუალური კოდი">${genderDot}</span>
-              ${w.article ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-md ${badgeClass}">${escapeHtml(w.article)}</span>` : ''}
-              <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${escapeHtml(w.word)}</h3>
-              ${w.plural ? `<span class="text-xs text-slate-400 font-normal">(${escapeHtml(w.plural)})</span>` : ''}
-              ${w.pos ? `<span class="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">${escapeHtml(w.pos)}</span>` : ''}
+        <article class="duden-entry ${spineClass} flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex flex-wrap items-baseline gap-2">
+              <h3 class="font-editorial font-black text-lg text-slate-900 dark:text-white leading-snug">${escapeHtml(w.word)}</h3>
+              ${w.article ? `<span class="duden-genus-tag ${genusClass}">${escapeHtml(genusAbbr)}</span>` : (w.pos ? `<span class="duden-genus-tag duden-genus-pl">${escapeHtml(w.pos)}</span>` : '')}
+              ${w.plural ? `<span class="text-xs text-slate-500 dark:text-slate-400 italic font-serif">Pl.: ${escapeHtml(w.plural)}</span>` : ''}
             </div>
 
-            <p class="text-xs md:text-sm font-semibold text-blue-700 dark:text-blue-300 mb-2">${escapeHtml(w.georgian)}</p>
+            <p class="text-xs md:text-sm font-bold text-slate-800 dark:text-slate-200">${escapeHtml(w.georgian)}</p>
 
             ${w.example_de ? `
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/30 text-xs flex items-start justify-between gap-2">
+              <div style="border-left:2px solid #C8BFA8;" class="pl-3 pt-1 mt-1.5 flex items-start justify-between gap-2 text-xs">
                 <div class="space-y-0.5">
-                  <p class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(w.example_de)}</p>
-                  <p class="text-slate-500 italic text-[11px]">${escapeHtml(w.example_ka || '')}</p>
+                  <p class="font-serif italic text-slate-800 dark:text-slate-200">„${escapeHtml(w.example_de)}“</p>
+                  <p class="text-slate-500 dark:text-slate-400 text-[11px]">${escapeHtml(w.example_ka || '')}</p>
                 </div>
-                <button onclick="window.DeutschApp.speak('${w.example_de.replace(/'/g, "\\'")}', this)" class="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-300 hover:bg-blue-50 text-xs shadow-sm shrink-0" title="მაგალითის მოსმენა">
-                  🔊
+                <button onclick="window.DeutschApp.speak('${w.example_de.replace(/'/g, "\\'")}', this)" class="px-2 py-1 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-900 text-[11px] font-bold shrink-0" title="ციტატის მოსმენა">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round"/></svg>
                 </button>
               </div>
             ` : ''}
           </div>
 
           <div class="flex flex-col gap-1.5 shrink-0">
-            <button onclick="window.DeutschApp.speak('${w.word.replace(/'/g, "\\'")}', this)" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 transition" title="გამოთქმის მოსმენა">
-              🔊
+            <button onclick="window.DeutschApp.speak('${w.word.replace(/'/g, "\\'")}', this)" class="p-2 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-900 hover:text-white transition" title="გამოთქმის მოსმენა">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" stroke-linecap="round"/></svg>
             </button>
-            <button onclick="window.DeutschApp.toggleFavorite('${escapeHtml(w.id)}')" class="p-2.5 rounded-xl text-base hover:bg-slate-100 dark:hover:bg-slate-700 transition ${isFav ? 'text-amber-500' : 'text-slate-300'}" title="რჩეულებში დამატება">
-              ⭐
+            <button onclick="window.DeutschApp.toggleFavorite('${escapeHtml(w.id)}')" class="p-2 rounded border ${isFav ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-slate-700'} transition" title="რჩეულებში შენახვა">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
             </button>
           </div>
-        </div>
+        </article>
       `;
     });
 
@@ -2589,7 +2604,7 @@
   }
 
   // ==========================================================================
-  // TAB 3: FLASHCARDS (WITH SM-2 SPACED REPETITION ENGINE - STAGE 3)
+  // TAB 3: FLASHCARDS — NIKLAS LUHMANN ZETTELKASTEN (KARTEIKARTE DIN A6)
   // ==========================================================================
   function initFlashcards() {
     let pool = [...window.GERMAN_A1_DATA.dictionary];
@@ -2626,43 +2641,52 @@
     const total = state.flashcardList.length;
 
     let html = `
-      <div class="max-w-xl mx-auto space-y-6 animate-fadeIn pb-16">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 class="text-2xl font-black text-slate-900 dark:text-white">სასწავლო ბარათები & SM-2</h1>
-            <p class="text-xs text-slate-500">ინტერვალური გამეორება (Spaced Repetition)</p>
+      <div class="max-w-xl mx-auto space-y-5 animate-fadeIn pb-16">
+        <!-- Zettelkasten Archival Header -->
+        <div class="duden-masthead p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+                ZETTELKASTEN • KARTEIKARTEN-ARCHIV (SM-2)
+              </span>
+              <h1 class="font-editorial text-2xl font-black text-slate-900 dark:text-white">სასწავლო კარტოთეკა</h1>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="window.DeutschApp.toggleFlashcardWriteMode()" class="px-3 py-1.5 rounded text-xs font-black border transition ${state.flashcardWriteMode ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+                Schreibmodus · წერა
+              </button>
+              <button onclick="window.DeutschApp.toggleFlashcardSRSMode()" class="px-3 py-1.5 rounded text-xs font-black border transition ${state.flashcardMode === 'srs' ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+                SM-2 Intervall
+              </button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="window.DeutschApp.toggleFlashcardWriteMode()" class="px-3 py-2 rounded-xl text-xs font-black transition ${state.flashcardWriteMode ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
-              ✍️ წერის რეჟიმი
-            </button>
-            <button onclick="window.DeutschApp.toggleFlashcardSRSMode()" class="px-3 py-2 rounded-xl text-xs font-black transition ${state.flashcardMode === 'srs' ? 'bg-purple-600 text-white shadow-md' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
-              🧠 SM-2 რიგი
-            </button>
-            <select onchange="window.DeutschApp.onFlashcardLessonFilter(this.value)" class="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold focus:outline-none">
-              <option value="all" ${state.flashcardLessonFilter === 'all' ? 'selected' : ''}>ყველა სიტყვა (734)</option>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <select onchange="window.DeutschApp.onFlashcardLessonFilter(this.value)" class="px-3 py-1.5 rounded bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-bold focus:outline-none">
+              <option value="all" ${state.flashcardLessonFilter === 'all' ? 'selected' : ''}>სრული კარტოთეკა (${window.GERMAN_A1_DATA.dictionary.length})</option>
               ${window.GERMAN_A1_DATA.lessons.map(l => `
-                <option value="${l.id}" ${state.flashcardLessonFilter === String(l.id) ? 'selected' : ''}>გაკვეთილი ${l.id}</option>
+                <option value="${l.id}" ${state.flashcardLessonFilter === String(l.id) ? 'selected' : ''}>Lektion ${l.id} · გაკვეთილი ${l.id}</option>
               `).join('')}
-              <option value="fav" ${state.flashcardLessonFilter === 'fav' ? 'selected' : ''}>⭐ რჩეულები</option>
-              <option value="mistakes" ${state.flashcardLessonFilter === 'mistakes' ? 'selected' : ''}>⚠️ შეცდომები (${(userData.mistakeWords || []).length})</option>
+              <option value="fav" ${state.flashcardLessonFilter === 'fav' ? 'selected' : ''}>★ Merkliste · რჩეულები</option>
+              <option value="mistakes" ${state.flashcardLessonFilter === 'mistakes' ? 'selected' : ''}>Fehlerkarten · შეცდომები (${(userData.mistakeWords || []).length})</option>
             </select>
+
+            ${total > 0 ? `
+              <div class="german-folio-num text-[11px] font-black text-slate-600 dark:text-slate-300">
+                KARTE ${String(state.flashcardIndex + 1).padStart(3, '0')} / ${String(total).padStart(3, '0')} &nbsp;•&nbsp; ათვისებულია: ${(userData.masteredWords || []).length}
+              </div>
+            ` : ''}
           </div>
         </div>
 
         ${total === 0 ? `
-          <div class="p-12 text-center text-slate-500 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700">
+          <div class="p-12 text-center text-slate-500 duden-masthead">
             ამ კატეგორიაში ბარათები არ მოიძებნა.
           </div>
         ` : `
-          <div class="flex items-center justify-between text-xs font-extrabold text-slate-400">
-            <span>ბარათი ${state.flashcardIndex + 1} / ${total}</span>
-            <span class="text-emerald-600">ნასწავლია: ${(userData.masteredWords || []).length} სიტყვა</span>
-          </div>
-
-          <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-blue-600 h-1.5 rounded-full transition-all duration-300" style="width: ${((state.flashcardIndex + 1) / total) * 100}%"></div>
+          <div class="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1 overflow-hidden">
+            <div style="background:#9B2226;width:${((state.flashcardIndex + 1) / total) * 100}%" class="h-1 transition-all duration-300"></div>
           </div>
 
           ${state.lessonVocabSession && state.lessonVocabSession.lessonId ? (() => {
@@ -2672,13 +2696,12 @@
             const acc = reviewed > 0 ? Math.round((sess.correctCount / reviewed) * 100) : 0;
             const isPassed = reviewed >= minReq && acc >= 70;
             return `
-              <div class="p-3 rounded-2xl bg-white dark:bg-slate-800 border ${isPassed ? 'border-emerald-500 bg-emerald-50/50' : 'border-blue-200'} text-xs flex items-center justify-between shadow-sm animate-fadeIn">
-                <span class="font-extrabold ${isPassed ? 'text-emerald-700 dark:text-emerald-300' : 'text-blue-700 dark:text-blue-300'} flex items-center gap-1.5">
-                  <span>🎯 გაკვეთილი ${sess.lessonId} ლექსიკა:</span>
-                  <span>${reviewed} / ${minReq} სიტყვა (სიზუსტე: ${acc}%)</span>
+              <div class="p-3 rounded-lg bg-white dark:bg-slate-800 border ${isPassed ? 'border-emerald-600' : 'border-slate-300 dark:border-slate-700'} text-xs flex items-center justify-between shadow-sm animate-fadeIn">
+                <span class="font-extrabold text-slate-800 dark:text-slate-200">
+                  Lektion ${sess.lessonId} ლექსიკა: ${reviewed} / ${minReq} ბარათი (${acc}%)
                 </span>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black ${isPassed ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'}">
-                  ${isPassed ? '✓ ათვისებულია' : 'მინ. 5 სიტყვა (≥70%)'}
+                <span class="px-2 py-0.5 rounded text-[10px] font-black ${isPassed ? 'bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
+                  ${isPassed ? '✓ ჩათვლილია' : 'მინ. 5 სიტყვა (≥70%)'}
                 </span>
               </div>
             `;
@@ -2686,62 +2709,84 @@
 
           ${(() => {
             const current = state.flashcardList[state.flashcardIndex];
-            let badgeClass = 'bg-slate-100 text-slate-700';
-            if (current.gender === 'm') badgeClass = 'badge-der';
-            else if (current.gender === 'f') badgeClass = 'badge-die';
-            else if (current.gender === 'n') badgeClass = 'badge-das';
-            else if (current.gender === 'pl') badgeClass = 'badge-pl';
+            let genusSeal = 'WORTSCHATZ · A1';
+            let genusClass = 'duden-genus-pl';
+            if (current.gender === 'm') { genusSeal = 'MASKULIN · DER'; genusClass = 'duden-genus-der'; }
+            else if (current.gender === 'f') { genusSeal = 'FEMININ · DIE'; genusClass = 'duden-genus-die'; }
+            else if (current.gender === 'n') { genusSeal = 'NEUTRUM · DAS'; genusClass = 'duden-genus-das'; }
+            else if (current.gender === 'pl') { genusSeal = 'PLURAL · DIE'; genusClass = 'duden-genus-pl'; }
 
             return `
+              <!-- DIN A6 Ruled German Karteikarte -->
               <div class="perspective-1000 w-full h-84">
-                <div id="flashcard-inner-box" onclick="window.DeutschApp.flipFlashcard()" class="flashcard-inner ${state.flashcardFlipped ? 'is-flipped' : ''} bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl">
-                  <!-- FRONT: German -->
-                  <div class="flashcard-front bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-3">${escapeHtml(current.category || 'A1 ლექსიკა')}</span>
-                    ${current.article ? `<span class="text-xs font-black px-3 py-1 rounded-full ${badgeClass} mb-2">${escapeHtml(current.article)}</span>` : ''}
-                    <h2 class="text-3xl md:text-4xl font-black text-slate-900 dark:text-white mb-2 text-center">${escapeHtml(current.word)}</h2>
-                    ${current.plural ? `<p class="text-xs text-slate-400 mb-5 font-bold">Plural: ${escapeHtml(current.plural)}</p>` : '<div class="mb-5"></div>'}
-
-                    <div class="flex items-center gap-2">
-                      <button onclick="event.stopPropagation(); window.DeutschApp.speak('${current.word.replace(/'/g, "\\'")}', this)" class="px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 font-extrabold text-xs flex items-center gap-1.5 hover:bg-blue-100 transition shadow-sm">
-                        <span>🔊 მოუსმინე</span>
-                      </button>
+                <div id="flashcard-inner-box" onclick="window.DeutschApp.flipFlashcard()" class="flashcard-inner ${state.flashcardFlipped ? 'is-flipped' : ''}">
+                  <!-- FRONT: German Specimen Side -->
+                  <div class="flashcard-front zettelkasten-card-front relative px-6 pt-3 pb-6 flex flex-col justify-between">
+                    <div class="w-full flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 pb-2">
+                      <span>KARTEIKARTE DIN A6 · ${escapeHtml(current.category || 'A1')}</span>
+                      <span class="german-folio-num">NR. ${String(state.flashcardIndex + 1).padStart(3, '0')}</span>
                     </div>
 
-                    <span class="absolute bottom-4 text-[11px] text-slate-400 font-medium">დააჭირეთ გადასაბრუნებლად ↺</span>
-                  </div>
+                    <div class="my-auto text-center space-y-2.5 pt-2">
+                      ${current.article ? `<span class="duden-genus-tag ${genusClass}">${genusSeal}</span>` : ''}
+                      <h2 class="font-editorial text-3xl md:text-4xl font-black text-slate-900 dark:text-white text-center leading-tight">
+                        ${escapeHtml((current.article ? current.article + ' ' : '') + current.word.replace(/^(der|die|das)\s+/i, ''))}
+                      </h2>
+                      ${current.plural ? `<p class="font-serif italic text-xs text-slate-500 dark:text-slate-400">Plural: ${escapeHtml(current.plural)}</p>` : ''}
 
-                  <!-- BACK: Georgian & Examples -->
-                  <div class="flashcard-back bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-900 border border-blue-200 dark:border-slate-700">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 mb-2">ქართული თარგმანი</span>
-                    <h3 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white mb-4 text-center">${escapeHtml(current.georgian)}</h3>
-
-                    ${current.example_de ? `
-                      <div class="p-3.5 rounded-xl bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm border border-blue-100 dark:border-slate-700 text-xs space-y-1.5 max-w-sm text-center">
-                        <p class="font-bold text-slate-800 dark:text-slate-200">${escapeHtml(current.example_de)}</p>
-                        <p class="text-slate-500 italic text-[11px]">${escapeHtml(current.example_ka || '')}</p>
-                        <button onclick="event.stopPropagation(); window.DeutschApp.speak('${current.example_de.replace(/'/g, "\\'")}', this)" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 font-bold text-[11px]">
-                          🔊 მაგალითის მოსმენა
+                      <div class="pt-2 flex justify-center">
+                        <button onclick="event.stopPropagation(); window.DeutschApp.speak('${current.word.replace(/'/g, "\\'")}', this)" class="braun-key px-4 py-1.5 text-xs font-black inline-flex items-center gap-2">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7" stroke-linecap="round"/></svg>
+                          <span>Aussprache · მოსმენა</span>
                         </button>
                       </div>
-                    ` : ''}
+                    </div>
 
-                    <span class="absolute bottom-4 text-[11px] text-slate-400 font-medium">დააჭირეთ უკან დასაბრუნებლად ↺</span>
+                    <div class="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>LEKTION ${current.lesson_id || 1}</span>
+                      <span>Karte wenden ↺ · გადაბრუნება</span>
+                    </div>
+                  </div>
+
+                  <!-- BACK: Georgian Definition & Literary Context -->
+                  <div class="flashcard-back zettelkasten-card-back relative px-6 pt-3 pb-6 flex flex-col justify-between">
+                    <div class="w-full flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 pb-2">
+                      <span>BEDEUTUNG &amp; BELEGSTELLE</span>
+                      <span class="german-folio-num">RÜCKSEITE</span>
+                    </div>
+
+                    <div class="my-auto text-center space-y-3 pt-2 w-full">
+                      <h3 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white text-center">${escapeHtml(current.georgian)}</h3>
+
+                      ${current.example_de ? `
+                        <div class="p-3.5 rounded bg-white/85 dark:bg-slate-900/85 border border-stone-300 dark:border-slate-700 text-xs space-y-1.5 max-w-md mx-auto text-left">
+                          <p class="font-serif italic font-bold text-slate-900 dark:text-slate-100">„${escapeHtml(current.example_de)}“</p>
+                          <p class="text-slate-500 dark:text-slate-400 text-[11px]">${escapeHtml(current.example_ka || '')}</p>
+                          <button onclick="event.stopPropagation(); window.DeutschApp.speak('${current.example_de.replace(/'/g, "\\'")}', this)" class="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-black text-[11px] hover:bg-slate-900 hover:text-white transition">
+                            <span>▶ ციტატის მოსმენა</span>
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <div class="w-full text-right text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>Vorderseite ↺ · უკან დაბრუნება</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
               ${state.flashcardWriteMode ? `
-                <div class="p-4 rounded-2xl bg-white dark:bg-slate-800 border-2 border-emerald-500/40 space-y-3 shadow-sm">
+                <div class="p-4 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 space-y-3">
                   <div class="flex items-center justify-between text-xs font-bold">
-                    <span class="text-slate-500">✍️ ჩაწერეთ გერმანულად: <strong class="text-slate-900 dark:text-white">${escapeHtml(current.georgian)}</strong></span>
+                    <span class="text-slate-600 dark:text-slate-300">ჩაწერეთ გერმანულად: <strong class="text-slate-900 dark:text-white">${escapeHtml(current.georgian)}</strong></span>
                     <div class="flex gap-1">
-                      ${['ä','ö','ü','ß'].map(ch => `<button type="button" onclick="window.DeutschApp.appendFlashcardWriteChar('${ch}')" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-xs font-bold">${ch}</button>`).join('')}
+                      ${['ä','ö','ü','ß'].map(ch => `<button type="button" onclick="window.DeutschApp.appendFlashcardWriteChar('${ch}')" class="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 text-xs font-mono font-black">${ch}</button>`).join('')}
                     </div>
                   </div>
                   <div class="flex gap-2">
-                    <input id="flashcard-write-input" type="text" value="${escapeHtml(state.flashcardWriteInput || '')}" oninput="window.DeutschApp.onFlashcardWriteInput(this.value)" onkeydown="if(event.key==='Enter') window.DeutschApp.submitFlashcardWrite()" placeholder="მაგ: ${current.article ? current.article + ' ...' : '...'}" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold focus:outline-none focus:border-emerald-500">
-                    <button type="button" onclick="window.DeutschApp.submitFlashcardWrite()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow transition">
+                    <input id="flashcard-write-input" type="text" value="${escapeHtml(state.flashcardWriteInput || '')}" oninput="window.DeutschApp.onFlashcardWriteInput(this.value)" onkeydown="if(event.key==='Enter') window.DeutschApp.submitFlashcardWrite()" placeholder="მაგ: ${current.article ? current.article + ' ...' : '...'}" class="flex-1 px-3.5 py-2.5 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs font-bold focus:outline-none">
+                    <button type="button" onclick="window.DeutschApp.submitFlashcardWrite()" class="german-cta-btn px-4 py-2.5 rounded font-black text-xs">
                       შემოწმება ✓
                     </button>
                   </div>
@@ -2749,16 +2794,19 @@
                 </div>
               ` : ''}
 
-              <!-- Controls: SM-2 Weighted Rating -->
-              <div class="grid grid-cols-3 gap-3">
-                <button onclick="window.DeutschApp.flashcardSM2Action(1)" class="py-3 px-2 rounded-2xl border border-rose-300 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 font-extrabold text-xs hover:bg-rose-100 transition flex items-center justify-center gap-1">
-                  <span>❌ რთული (1დღე)</span>
+              <!-- Tactile Dieter Rams / Braun SM-2 Rating Keys -->
+              <div class="grid grid-cols-3 gap-2.5">
+                <button onclick="window.DeutschApp.flashcardSM2Action(1)" style="border-top:3.5px solid #9B2226;" class="braun-key py-3 px-2 text-center">
+                  <span class="german-folio-num text-[10px] font-black uppercase tracking-wider text-rose-800 dark:text-rose-400 block">NOCHMALS · 1T</span>
+                  <span class="text-xs font-extrabold block mt-0.5">რთული</span>
                 </button>
-                <button onclick="window.DeutschApp.flashcardSM2Action(3)" class="py-3 px-2 rounded-2xl border border-amber-300 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 font-extrabold text-xs hover:bg-amber-100 transition flex items-center justify-center gap-1">
-                  <span>🤔 საშუალო</span>
+                <button onclick="window.DeutschApp.flashcardSM2Action(3)" style="border-top:3.5px solid #B47B18;" class="braun-key py-3 px-2 text-center">
+                  <span class="german-folio-num text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-400 block">FESTIGEN</span>
+                  <span class="text-xs font-extrabold block mt-0.5">საშუალო</span>
                 </button>
-                <button onclick="window.DeutschApp.flashcardSM2Action(5)" class="py-3 px-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1 active:scale-95">
-                  <span>✓ ვიცი (+5 XP)</span>
+                <button onclick="window.DeutschApp.flashcardSM2Action(5)" style="border-top:3.5px solid #23533A;" class="braun-key py-3 px-2 text-center">
+                  <span class="german-folio-num text-[10px] font-black uppercase tracking-wider text-emerald-800 dark:text-emerald-400 block">SICHER · +5 XP</span>
+                  <span class="text-xs font-extrabold block mt-0.5">ვიცი ✓</span>
                 </button>
               </div>
             `;
@@ -2903,6 +2951,21 @@
     state.matchCompleted = false;
   }
 
+  function renderBraunCounter(score, streak) {
+    return `
+      <div class="braun-counter-strip">
+        <div class="braun-counter-cell">
+          <span class="text-[10px] font-black uppercase tracking-widest text-stone-400">TREFFER · სწორი</span>
+          <span class="german-folio-num text-xl font-black text-amber-300">${score}</span>
+        </div>
+        <div class="braun-counter-cell">
+          <span class="text-[10px] font-black uppercase tracking-widest text-stone-400">SERIE · უწყვეტი</span>
+          <span class="german-folio-num text-xl font-black text-white">${streak}×</span>
+        </div>
+      </div>
+    `;
+  }
+
   function renderPluralTrainerView() {
     const list = window.GERMAN_A1_DATA.plural_trainer_words || [];
     if (!state.pluralCurrentWord && list.length > 0) {
@@ -2912,53 +2975,40 @@
     if (!item) return `<div class="p-8 text-center text-slate-500">მონაცემები არ არის.</div>`;
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 მრავლობითი რიცხვი • 60 მაღალი სიხშირის არსებითი სახელი
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            GRAMMATIK-PRÜFSTAND II • PLURALBILDUNG (60 NOMEN)
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Plural: მრავლობითი რიცხვის ტრენერი</h2>
-          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ არსებითი სახელის სწორი მრავლობითი ფორმა (მოდელები: -er, -e, -(e)n, -s, -)</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Plural: მრავლობითი რიცხვის ტრენერი</h2>
+          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ არსებითი სახელის სწორი მრავლობითი ფორმა (-er, -e, -(e)n, -s, -)</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-4 shadow-sm text-center">
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-            <span class="text-2xl font-black text-indigo-600 dark:text-indigo-400">${state.pluralScore}</span>
-          </div>
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-            <span class="text-2xl font-black text-amber-500">🔥 ${state.pluralStreak}</span>
-          </div>
-        </div>
+        ${renderBraunCounter(state.pluralScore, state.pluralStreak)}
 
-        <div class="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-3xl p-8 text-center shadow-lg transition-all duration-300">
-          <span class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2 block">მხოლობითი რიცხვი (Singular)</span>
-          <h3 class="text-4xl font-black text-slate-900 dark:text-white mb-2">
+        <div class="bauhaus-specimen-plate p-8 text-center space-y-3">
+          <span class="german-folio-num text-[10px] font-black uppercase tracking-widest text-slate-400 block">SINGULAR · მხოლობითი ფორმა</span>
+          <h3 class="font-editorial text-3xl md:text-4xl font-black text-slate-900 dark:text-white">
             ${escapeHtml(item.singular)}
           </h3>
-          <p class="text-base font-bold text-indigo-600 dark:text-indigo-400 mb-4">
+          <p class="text-sm font-bold text-slate-600 dark:text-slate-300">
             ${escapeHtml(item.translation_ka)}
           </p>
-          <div class="flex justify-center gap-2">
-            <button onclick="window.DeutschApp.speak('${item.singular}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:text-indigo-600 transition">
-              <span>🔊 1.0x</span>
-            </button>
-            <button onclick="window.DeutschApp.speakSlow('${item.singular}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:text-indigo-600 transition">
-              <span>🐢 0.7x</span>
-            </button>
+          <div class="flex justify-center gap-2 pt-2">
+            <button onclick="window.DeutschApp.speak('${item.singular}', this)" class="braun-key px-3.5 py-1.5 text-xs font-black">▶ 1.0×</button>
+            <button onclick="window.DeutschApp.speakSlow('${item.singular}', this)" class="braun-key px-3.5 py-1.5 text-xs font-bold">0.7× ნელა</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           ${item.options.map(opt => `
-            <button onclick="window.DeutschApp.guessPlural('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 font-black text-base text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessPlural('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-base md:text-lg text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
         </div>
 
-        <div id="plural-feedback" class="min-h-[50px] text-center font-bold text-xs md:text-sm">
+        <div id="plural-feedback" class="min-h-[44px] text-center font-bold text-xs md:text-sm">
           ${state.pluralFeedback || ''}
         </div>
       </div>
@@ -2974,65 +3024,43 @@
     if (!drill) return `<div class="p-8 text-center text-slate-500">მონაცემები არ არის.</div>`;
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 ზმნის უღლება • არარეგულარული & მოდალური ზმნები
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            GRAMMATIK-PRÜFSTAND III • KONJUGATION &amp; VOKALWECHSEL
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Verben: ზმნის უღლების ტრენერი</h2>
-          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ ზმნის სწორი ფორმა მოცემული პირისთვის (Präsens / Vokalwechsel)</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Verben: ზმნის უღლების ტრენერი</h2>
+          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ ზმნის სწორი ფორმა მოცემული პირისთვის (Präsens)</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-4 shadow-sm text-center">
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-            <span class="text-2xl font-black text-amber-600 dark:text-amber-400">${state.verbScore}</span>
-          </div>
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-            <span class="text-2xl font-black text-amber-500">🔥 ${state.verbStreak}</span>
-          </div>
-        </div>
+        ${renderBraunCounter(state.verbScore, state.verbStreak)}
 
-        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-3xl p-7 text-center shadow-lg space-y-3">
-          <div class="flex items-center justify-center gap-2">
-            <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-blue-500/20 text-blue-300 border border-blue-400/30">
-              ინფინიტივი: ${escapeHtml(drill.infinitive)}
-            </span>
-            <span class="text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30">
-              პირი: ${escapeHtml(drill.pronoun)}
-            </span>
-            ${drill.shift ? `
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-purple-500/30 text-purple-200">
-                ${escapeHtml(drill.shift)}
-              </span>
-            ` : ''}
+        <div class="tonstudio-deck p-7 text-center space-y-3">
+          <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span class="px-2.5 py-1 rounded bg-white/10 text-amber-200 border border-white/15">Infinitiv: ${escapeHtml(drill.infinitive)}</span>
+            <span class="px-2.5 py-1 rounded bg-white/10 text-white border border-white/15">Person: ${escapeHtml(drill.pronoun)}</span>
+            ${drill.shift ? `<span class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300">${escapeHtml(drill.shift)}</span>` : ''}
           </div>
 
-          <h3 class="text-2xl md:text-3xl font-black tracking-wide text-white">
+          <h3 class="font-editorial text-2xl md:text-3xl font-black text-white py-1">
             ${escapeHtml(drill.sentence)}
           </h3>
+          <p class="text-xs text-stone-300 italic">${escapeHtml(drill.translation_ka)}</p>
 
-          <p class="text-xs text-slate-300 italic font-medium">
-            ${escapeHtml(drill.translation_ka)}
-          </p>
-
-          <div class="pt-1 flex justify-center gap-2">
-            <button onclick="window.DeutschApp.speak('${drill.infinitive}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🔊 ზმნა</span>
-            </button>
+          <div class="pt-1 flex justify-center">
+            <button onclick="window.DeutschApp.speak('${drill.infinitive}', this)" class="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 rounded text-xs font-black text-amber-200 transition">▶ ${escapeHtml(drill.infinitive)}</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           ${drill.options.map(opt => `
-            <button onclick="window.DeutschApp.guessVerb('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-amber-500 font-black text-lg text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessVerb('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-lg text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
         </div>
 
-        <div id="verb-feedback" class="min-h-[50px] text-center font-bold text-xs md:text-sm">
+        <div id="verb-feedback" class="min-h-[44px] text-center font-bold text-xs md:text-sm">
           ${state.verbFeedback || ''}
         </div>
       </div>
@@ -3047,56 +3075,52 @@
     const matchedPairsCount = Math.floor(state.matchMatchedIds.length / 2);
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 ლექსიკური მეხსიერება • Wort-Paare
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            PRÜFSTAND VII • WORTSCHATZ-ZUORDNUNG
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Wort-Paare: წყვილების თამაში</h2>
-          <p class="text-xs text-slate-500 font-medium">დააკავშირეთ გერმანული სიტყვა და მისი შესაბამისი ქართული თარგმანი</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Wort-Paare: წყვილების თამაში</h2>
+          <p class="text-xs text-slate-500 font-medium">დააკავშირეთ გერმანული სიტყვა და მისი შესაბამისი ქართული მნიშვნელობა</p>
         </div>
 
-        <div class="flex items-center justify-between bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 shadow-sm text-xs font-bold">
-          <div class="flex items-center gap-2">
-            <span class="text-slate-400 uppercase">ნაპოვნია:</span>
-            <span class="text-emerald-600 dark:text-emerald-400 font-black text-base">${matchedPairsCount} / 5</span>
+        <div class="braun-counter-strip">
+          <div class="braun-counter-cell">
+            <span class="text-[10px] font-black uppercase tracking-widest text-stone-400">PAARE · ნაპოვნია</span>
+            <span class="german-folio-num text-lg font-black text-amber-300">${matchedPairsCount} / 5</span>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="text-slate-400 uppercase">სვლები:</span>
-            <span class="text-blue-600 dark:text-blue-400 font-black text-base">${state.matchMoves}</span>
+          <div class="braun-counter-cell">
+            <span class="text-[10px] font-black uppercase tracking-widest text-stone-400">ZÜGE · სვლები: ${state.matchMoves}</span>
+            <button onclick="window.DeutschApp.resetMatchingGame()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-black text-white">ახალი დაფა ↺</button>
           </div>
-          <button onclick="window.DeutschApp.resetMatchingGame()" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-extrabold text-xs transition">
-            🔄 ახალი თამაში
-          </button>
         </div>
 
         ${state.matchCompleted ? `
-          <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-3xl p-8 text-white text-center shadow-xl space-y-4 animate-fadeIn">
-            <div class="text-5xl">🎉 🏆</div>
-            <h3 class="text-2xl font-black">შესანიშნავია! ყველა წყვილი ნაპოვნია!</h3>
-            <p class="text-xs text-emerald-100">თქვენ წარმატებით დააკავშირეთ 5-ვე სიტყვა ${state.matchMoves} სვლაში (+15 XP).</p>
-            <button onclick="window.DeutschApp.resetMatchingGame()" class="px-6 py-3 rounded-2xl bg-white text-emerald-800 font-black text-sm shadow-lg hover:bg-emerald-50 transition active:scale-95">
-              კვლავ თამაში ↺
+          <div class="bauhaus-specimen-plate p-8 text-center space-y-4 animate-fadeIn">
+            <span class="german-folio-num text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 block">VOLLSTÄNDIG GELÖST • +15 XP</span>
+            <h3 class="font-editorial text-2xl font-black text-slate-900 dark:text-white">შესანიშნავია! ხუთივე წყვილი დაკავშირებულია (${state.matchMoves} სვლაში)</h3>
+            <button onclick="window.DeutschApp.resetMatchingGame()" class="german-cta-btn px-6 py-2.5 rounded text-xs font-black">
+              ახალი პარტია ↺
             </button>
           </div>
         ` : `
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             ${state.matchCards.map((card, idx) => {
               const isMatched = state.matchMatchedIds.includes(card.id);
               const isSelected = state.matchFlipped.includes(idx);
 
-              let cardClass = "min-h-[90px] p-3 rounded-2xl font-black text-xs md:text-sm shadow-sm transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer select-none ";
+              let cardClass = "min-h-[92px] p-3 rounded font-bold text-xs md:text-sm transition-all flex flex-col items-center justify-center text-center cursor-pointer select-none ";
               if (isMatched) {
-                cardClass += "bg-emerald-100 dark:bg-emerald-950/60 border-2 border-emerald-500 text-emerald-800 dark:text-emerald-200 opacity-80 cursor-default";
+                cardClass += "bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-600 text-emerald-900 dark:text-emerald-200 opacity-75 cursor-default";
               } else if (isSelected) {
-                cardClass += "bg-blue-600 border-2 border-blue-400 text-white scale-105 shadow-md shadow-blue-500/30";
+                cardClass += "bg-slate-900 text-amber-200 border-2 border-amber-500 shadow-md";
               } else {
-                cardClass += "bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 text-slate-800 dark:text-slate-100 active:scale-95";
+                cardClass += "braun-key";
               }
               return `
                 <div onclick="window.DeutschApp.onMatchCardClick(${idx})" class="${cardClass}">
-                  <span class="text-[9px] font-bold uppercase tracking-wider block opacity-70 mb-1">
-                    ${card.type === 'de' ? '🇩🇪 DE' : '🇬🇪 GE'}
+                  <span class="german-folio-num text-[9px] font-black uppercase tracking-widest block opacity-60 mb-1">
+                    ${card.type === 'de' ? 'DEUTSCH' : 'GEORGISCH'}
                   </span>
                   <span>${escapeHtml(card.text)}</span>
                 </div>
@@ -3124,79 +3148,56 @@
     const sampleAudio = drill.sentence.replace('_______', drill.correct);
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 ბრუნვები & წინდებულები • 40 სავარჯიშო წესებით
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            GRAMMATIK-PRÜFSTAND IV • PRÄPOSITIONEN &amp; KASUS (40)
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Kasus: ბრუნვები & წინდებულები</h2>
-          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ სწორი არტიკლი/ნაცვალსახელი წინდებულის მოთხოვნის მიხედვით (Akkusativ, Dativ, Wechsel)</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Kasus: ბრუნვები & წინდებულები</h2>
+          <p class="text-xs text-slate-500 font-medium">შეარჩიეთ სწორი ბრუნვის ფორმა წინდებულის მოთხოვნის მიხედვით (Akkusativ • Dativ • Wechsel)</p>
         </div>
 
-        <!-- Filter Sub-Tabs -->
-        <div class="flex flex-wrap gap-2 justify-center text-xs font-bold">
-          <button onclick="window.DeutschApp.setCaseFilter('all')" class="px-3.5 py-1.5 rounded-xl transition ${state.caseFilterType === 'all' ? 'bg-purple-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            ყველა (40)
-          </button>
-          <button onclick="window.DeutschApp.setCaseFilter('dativ')" class="px-3.5 py-1.5 rounded-xl transition ${state.caseFilterType === 'dativ' ? 'bg-purple-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Dativ (mit, nach, aus, zu...)
-          </button>
-          <button onclick="window.DeutschApp.setCaseFilter('akkusativ')" class="px-3.5 py-1.5 rounded-xl transition ${state.caseFilterType === 'akkusativ' ? 'bg-purple-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Akkusativ (für, ohne, durch...)
-          </button>
-          <button onclick="window.DeutschApp.setCaseFilter('wechsel')" class="px-3.5 py-1.5 rounded-xl transition ${state.caseFilterType === 'wechsel' ? 'bg-purple-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Wechsel (Wo? / Wohin?)
-          </button>
+        <div class="flex flex-wrap gap-1.5 text-xs font-black">
+          ${[
+            ['all', 'Alle (40)'],
+            ['dativ', 'Dativ (mit, nach, aus, zu)'],
+            ['akkusativ', 'Akkusativ (für, ohne, um)'],
+            ['wechsel', 'Wechsel (Wo? / Wohin?)']
+          ].map(([k, lbl]) => `
+            <button onclick="window.DeutschApp.setCaseFilter('${k}')" class="px-3 py-1.5 rounded border transition ${state.caseFilterType === k ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+              ${lbl}
+            </button>
+          `).join('')}
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-4 shadow-sm text-center">
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-            <span class="text-2xl font-black text-purple-600 dark:text-purple-400">${state.caseScore}</span>
-          </div>
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-            <span class="text-2xl font-black text-amber-500">🔥 ${state.caseStreak}</span>
-          </div>
-        </div>
+        ${renderBraunCounter(state.caseScore, state.caseStreak)}
 
-        <div class="bg-gradient-to-br from-purple-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-7 text-center shadow-lg space-y-3">
-          <div class="flex items-center justify-center gap-2">
-            <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-400/30">
-              წინდებული: ${escapeHtml(drill.preposition)}
-            </span>
-            <span class="text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30">
-              ${escapeHtml(drill.hint)}
-            </span>
+        <div class="tonstudio-deck p-7 text-center space-y-3">
+          <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span class="px-2.5 py-1 rounded bg-white/10 text-amber-200 border border-white/15">Präposition: ${escapeHtml(drill.preposition)}</span>
+            <span class="px-2.5 py-1 rounded bg-white/10 text-stone-200 border border-white/15">${escapeHtml(drill.hint)}</span>
           </div>
 
-          <h3 class="text-2xl md:text-3xl font-black tracking-wide text-white">
+          <h3 class="font-editorial text-2xl md:text-3xl font-black text-white py-1">
             ${escapeHtml(drill.sentence)}
           </h3>
-
-          <p class="text-xs text-slate-300 italic font-medium">
-            ${escapeHtml(drill.translation_ka)}
-          </p>
+          <p class="text-xs text-stone-300 italic">${escapeHtml(drill.translation_ka)}</p>
 
           <div class="pt-1 flex justify-center gap-2">
-            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🔊 1.0x</span>
-            </button>
-            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🐢 0.7x</span>
-            </button>
+            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-black text-amber-200 transition">▶ 1.0×</button>
+            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-bold text-stone-200 transition">0.7×</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           ${drill.options.map(opt => `
-            <button onclick="window.DeutschApp.guessCase('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-purple-500 font-black text-lg text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessCase('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-lg text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
         </div>
 
-        <div id="case-feedback" class="min-h-[50px] text-center font-bold text-xs md:text-sm">
+        <div id="case-feedback" class="min-h-[44px] text-center font-bold text-xs md:text-sm">
           ${state.caseFeedback || ''}
         </div>
       </div>
@@ -3219,79 +3220,56 @@
     const sampleAudio = drill.full_sentence || drill.sentence.replace('_______', drill.correct);
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 თავსართმოცილებადი ზმნები & Satzklammer • 35 სავარჯიშო
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            GRAMMATIK-PRÜFSTAND V • SATZKLAMMER (35)
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Trennbare Verben: ზმნური ჩარჩო</h2>
-          <p class="text-xs text-slate-500 font-medium">ისწავლეთ ზმნის თავსართის გაყოფა აწმყოში, მოდალურ ზმნებში, ბრძანებითსა და Perfekt-ში</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Trennbare Verben: ზმნური ჩარჩო</h2>
+          <p class="text-xs text-slate-500 font-medium">თავსართის მოცილება აწმყოში, მოდალურ ზმნებში, Imperativ-სა და Perfekt-ში</p>
         </div>
 
-        <!-- Filter Sub-Tabs -->
-        <div class="flex flex-wrap gap-2 justify-center text-xs font-bold">
-          <button onclick="window.DeutschApp.setTrennbareFilter('all')" class="px-3.5 py-1.5 rounded-xl transition ${state.trennbarFilterType === 'all' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            ყველა (35)
-          </button>
-          <button onclick="window.DeutschApp.setTrennbareFilter('praesens')" class="px-3.5 py-1.5 rounded-xl transition ${state.trennbarFilterType === 'praesens' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Präsens (15)
-          </button>
-          <button onclick="window.DeutschApp.setTrennbareFilter('modal')" class="px-3.5 py-1.5 rounded-xl transition ${state.trennbarFilterType === 'modal' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Modalverben (10)
-          </button>
-          <button onclick="window.DeutschApp.setTrennbareFilter('imperativ_perfekt')" class="px-3.5 py-1.5 rounded-xl transition ${state.trennbarFilterType === 'imperativ_perfekt' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            Imperativ & Perfekt (10)
-          </button>
+        <div class="flex flex-wrap gap-1.5 text-xs font-black">
+          ${[
+            ['all', 'Alle (35)'],
+            ['praesens', 'Präsens (15)'],
+            ['modal', 'Modalverben (10)'],
+            ['imperativ_perfekt', 'Imperativ & Perfekt (10)']
+          ].map(([k, lbl]) => `
+            <button onclick="window.DeutschApp.setTrennbareFilter('${k}')" class="px-3 py-1.5 rounded border transition ${state.trennbarFilterType === k ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+              ${lbl}
+            </button>
+          `).join('')}
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-4 shadow-sm text-center">
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-            <span class="text-2xl font-black text-rose-600 dark:text-rose-400">${state.trennbarScore}</span>
-          </div>
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-            <span class="text-2xl font-black text-amber-500">🔥 ${state.trennbarStreak}</span>
-          </div>
-        </div>
+        ${renderBraunCounter(state.trennbarScore, state.trennbarStreak)}
 
-        <div class="bg-gradient-to-br from-rose-900 via-slate-900 to-slate-950 text-white rounded-3xl p-7 text-center shadow-lg space-y-3">
-          <div class="flex items-center justify-center gap-2 flex-wrap">
-            <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">
-              ზმნა: <strong class="text-amber-300">${escapeHtml(drill.prefix)}</strong>${escapeHtml(drill.stem)}
-            </span>
-            <span class="text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30">
-              ${escapeHtml(drill.hint)}
-            </span>
+        <div class="tonstudio-deck p-7 text-center space-y-3">
+          <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span class="px-2.5 py-1 rounded bg-white/10 text-white border border-white/15">Verb: <strong class="text-amber-300">${escapeHtml(drill.prefix)}</strong>·${escapeHtml(drill.stem)}</span>
+            <span class="px-2.5 py-1 rounded bg-white/10 text-stone-200 border border-white/15">${escapeHtml(drill.hint)}</span>
           </div>
 
-          <h3 class="text-2xl md:text-3xl font-black tracking-wide text-white">
+          <h3 class="font-editorial text-2xl md:text-3xl font-black text-white py-1">
             ${escapeHtml(drill.sentence)}
           </h3>
-
-          <p class="text-xs text-slate-300 italic font-medium">
-            ${escapeHtml(drill.translation_ka)}
-          </p>
+          <p class="text-xs text-stone-300 italic">${escapeHtml(drill.translation_ka)}</p>
 
           <div class="pt-1 flex justify-center gap-2">
-            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🔊 1.0x</span>
-            </button>
-            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🐢 0.7x</span>
-            </button>
+            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-black text-amber-200 transition">▶ 1.0×</button>
+            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-bold text-stone-200 transition">0.7×</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           ${drill.options.map(opt => `
-            <button onclick="window.DeutschApp.guessTrennbare('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-rose-500 font-black text-base md:text-lg text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessTrennbare('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-base md:text-lg text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
         </div>
 
-        <div id="trennbar-feedback" class="min-h-[50px] text-center font-bold text-xs md:text-sm">
+        <div id="trennbar-feedback" class="min-h-[44px] text-center font-bold text-xs md:text-sm">
           ${state.trennbarFeedback || ''}
         </div>
       </div>
@@ -3311,77 +3289,59 @@
     const drill = state.zahlenCurrentDrill;
     if (!drill) return `<div class="p-8 text-center text-slate-500">მონაცემები არ არის.</div>`;
 
-    const categoryLabels = { zahlen: '🔢 რიცხვები & ფასები', uhrzeit: '⏰ საათი & დრო', datum: '📅 თარიღი & დღეები' };
+    const categoryLabels = { zahlen: 'ZAHLEN & PREISE', uhrzeit: 'UHRZEIT · საათი', datum: 'DATUM · თარიღი' };
     const sampleAudio = drill.audio_text || drill.correct;
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 rounded-full text-xs font-black tracking-wider uppercase">
-            A1 რიცხვები, საათი & თარიღი • 36 სავარჯიშო
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            PRÜFSTAND VI • ZAHLEN, UHRZEIT &amp; KALENDER (36)
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Zahlen, Uhrzeit & Datum</h2>
-          <p class="text-xs text-slate-500 font-medium">გამოიყენეთ გერმანული რიცხვები, სასაუბრო/ოფიციალური საათი და კალენდარული თარიღები</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Zahlen, Uhrzeit & Datum</h2>
+          <p class="text-xs text-slate-500 font-medium">გერმანული რიცხვები, ოფიციალური/სასაუბრო საათი და კალენდარული თარიღები</p>
         </div>
 
-        <div class="flex flex-wrap gap-2 justify-center text-xs font-bold">
-          <button onclick="window.DeutschApp.setZahlenFilter('all')" class="px-3.5 py-1.5 rounded-xl transition ${state.zahlenFilterType === 'all' ? 'bg-cyan-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            ყველა (36)
-          </button>
-          <button onclick="window.DeutschApp.setZahlenFilter('zahlen')" class="px-3.5 py-1.5 rounded-xl transition ${state.zahlenFilterType === 'zahlen' ? 'bg-cyan-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            🔢 რიცხვები (12)
-          </button>
-          <button onclick="window.DeutschApp.setZahlenFilter('uhrzeit')" class="px-3.5 py-1.5 rounded-xl transition ${state.zahlenFilterType === 'uhrzeit' ? 'bg-cyan-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            ⏰ საათი (12)
-          </button>
-          <button onclick="window.DeutschApp.setZahlenFilter('datum')" class="px-3.5 py-1.5 rounded-xl transition ${state.zahlenFilterType === 'datum' ? 'bg-cyan-600 text-white shadow' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">
-            📅 თარიღი (12)
-          </button>
+        <div class="flex flex-wrap gap-1.5 text-xs font-black">
+          ${[
+            ['all', 'Alle (36)'],
+            ['zahlen', 'Zahlen · რიცხვები (12)'],
+            ['uhrzeit', 'Uhrzeit · საათი (12)'],
+            ['datum', 'Datum · თარიღი (12)']
+          ].map(([k, lbl]) => `
+            <button onclick="window.DeutschApp.setZahlenFilter('${k}')" class="px-3 py-1.5 rounded border transition ${state.zahlenFilterType === k ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'}">
+              ${lbl}
+            </button>
+          `).join('')}
         </div>
 
-        <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-4 shadow-sm text-center">
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-            <span class="text-2xl font-black text-cyan-600 dark:text-cyan-400">${state.zahlenScore}</span>
-          </div>
-          <div>
-            <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-            <span class="text-2xl font-black text-amber-500">🔥 ${state.zahlenStreak}</span>
-          </div>
-        </div>
+        ${renderBraunCounter(state.zahlenScore, state.zahlenStreak)}
 
-        <div class="bg-gradient-to-br from-cyan-900 via-slate-900 to-slate-950 text-white rounded-3xl p-7 text-center shadow-lg space-y-3">
-          <span class="inline-block text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+        <div class="tonstudio-deck p-7 text-center space-y-3">
+          <span class="inline-block text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded bg-white/10 text-amber-200 border border-white/15">
             ${escapeHtml(categoryLabels[drill.category] || drill.category)}
           </span>
-
-          <div class="text-3xl md:text-4xl font-black tracking-wide text-amber-300 py-1">
+          <div class="german-folio-num text-3xl md:text-4xl font-black tracking-wide text-amber-300 py-1">
             ${escapeHtml(drill.prompt_display)}
           </div>
-
-          <h3 class="text-base md:text-lg font-bold text-white">
+          <h3 class="text-sm md:text-base font-bold text-stone-200">
             ${escapeHtml(drill.prompt_ka)}
           </h3>
-
           <div class="pt-1 flex justify-center gap-2">
-            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🔊 1.0x</span>
-            </button>
-            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🐢 0.7x</span>
-            </button>
+            <button onclick="window.DeutschApp.speak('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-black text-amber-200 transition">▶ 1.0×</button>
+            <button onclick="window.DeutschApp.speakSlow('${sampleAudio.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-bold text-stone-200 transition">0.7×</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           ${drill.options.map(opt => `
-            <button onclick="window.DeutschApp.guessZahlen('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-cyan-500 font-black text-sm md:text-base text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessZahlen('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-sm md:text-base text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
         </div>
 
-        <div id="zahlen-feedback" class="min-h-[50px] text-center font-bold text-xs md:text-sm">
+        <div id="zahlen-feedback" class="min-h-[44px] text-center font-bold text-xs md:text-sm">
           ${state.zahlenFeedback || ''}
         </div>
       </div>
@@ -3394,17 +3354,17 @@
 
     if (mistakes.length === 0) {
       return `
-        <div class="space-y-6 animate-fadeIn pb-16">
-          <div class="text-center space-y-1">
-            <span class="inline-block px-3 py-1 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 rounded-full text-xs font-black tracking-wider uppercase">
-              Fehlerbuch • შეცდომების რვეული
+        <div class="space-y-5 animate-fadeIn pb-16">
+          <div class="space-y-1">
+            <span style="color:#23533A;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+              FEHLERBUCH • KORREKTUR-ARCHIV
             </span>
-            <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">შეცდომების გამეორება</h2>
+            <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Fehlerbuch · შეცდომების რვეული</h2>
           </div>
-          <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-10 text-center shadow-sm space-y-3">
-            <div class="text-5xl">🎉</div>
-            <h3 class="text-xl font-black text-slate-900 dark:text-white">შესანიშნავია! შეცდომების რვეული ცარიელია</h3>
-            <p class="text-sm text-slate-500 max-w-md mx-auto">როდესაც ტრენერებში (der/die/das, Plural, Verben, Kasus, Trennbare, Zahlen) შეცდომას დაუშვებთ, ის ავტომატურად შეინახება აქ გამეორებისთვის.</p>
+          <div class="bauhaus-specimen-plate p-10 text-center space-y-2.5">
+            <span class="german-folio-num text-xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">KEINE EINTRÄGE</span>
+            <h3 class="font-editorial text-xl font-black text-slate-900 dark:text-white">შეცდომების რვეული ცარიელია</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">ტრენერებში დაშვებული ნებისმიერი შეცდომა ავტომატურად აისახება ამ რვეულში მიზნობრივი გამეორებისთვის.</p>
           </div>
         </div>
       `;
@@ -3413,40 +3373,33 @@
     const opts = Array.isArray(activeDrill.options) && activeDrill.options.length > 0 ? activeDrill.options : [activeDrill.correct];
 
     return `
-      <div class="space-y-6 animate-fadeIn pb-16">
-        <div class="text-center space-y-1">
-          <span class="inline-block px-3 py-1 bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300 rounded-full text-xs font-black tracking-wider uppercase">
-            Fehlerbuch • ${mistakes.length} გამოსასწორებელი პუნქტი
+      <div class="space-y-5 animate-fadeIn pb-16">
+        <div class="space-y-1">
+          <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+            FEHLERBUCH • ${mistakes.length} OFFENE KORREKTUREN
           </span>
-          <h2 class="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">შეცდომების რვეული & სავარჯიშო</h2>
-          <p class="text-xs text-slate-500 font-medium">უპასუხეთ სწორად, რომ წაიშალოს სიიდან და მიიღოთ +10 XP</p>
+          <h2 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Fehlerbuch · შეცდომების გამოსწორება</h2>
+          <p class="text-xs text-slate-500 font-medium">უპასუხეთ სწორად, რომ ჩანაწერი ამოიშალოს რვეულიდან (+10 XP)</p>
         </div>
 
-        <!-- Active Mistake Retry Card -->
-        <div class="bg-gradient-to-br from-rose-900 via-slate-900 to-slate-950 text-white rounded-3xl p-7 text-center shadow-lg space-y-3">
-          <div class="flex items-center justify-center gap-2 flex-wrap">
-            <span class="text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30">
-              ${escapeHtml(activeDrill.category || 'A1')}
-            </span>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white/10 text-amber-300">
-              შეცდომების რაოდენობა: ${activeDrill.count || 1}x
-            </span>
+        <div class="tonstudio-deck p-7 text-center space-y-3">
+          <div class="flex items-center justify-center gap-2 flex-wrap text-[11px] font-black uppercase">
+            <span class="px-2.5 py-0.5 rounded bg-white/10 text-amber-200">${escapeHtml(activeDrill.category || 'A1')}</span>
+            <span class="px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-200">შეცდომა: ${activeDrill.count || 1}×</span>
           </div>
-          <h3 class="text-xl md:text-2xl font-black tracking-wide text-white">
+          <h3 class="font-editorial text-xl md:text-2xl font-black text-white">
             ${escapeHtml(activeDrill.prompt)}
           </h3>
           ${activeDrill.audio_text ? `
             <div class="pt-1 flex justify-center">
-              <button onclick="window.DeutschApp.speak('${activeDrill.audio_text.replace(/'/g, "\\'")}', this)" class="inline-flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-                <span>🔊 მოუსმინე</span>
-              </button>
+              <button onclick="window.DeutschApp.speak('${activeDrill.audio_text.replace(/'/g, "\\'")}', this)" class="px-3 py-1 bg-white/10 hover:bg-white/20 rounded text-xs font-black text-amber-200 transition">▶ მოსმენა</button>
             </div>
           ` : ''}
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           ${opts.map(opt => `
-            <button onclick="window.DeutschApp.guessFehlerbuch('${escapeHtml(opt)}')" class="p-4 rounded-2xl bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-2 border-slate-200 dark:border-slate-700 hover:border-rose-500 font-black text-sm md:text-base text-slate-800 dark:text-white shadow-sm active:scale-95 transition text-center">
+            <button onclick="window.DeutschApp.guessFehlerbuch('${escapeHtml(opt)}')" class="braun-key p-4 font-editorial font-black text-sm md:text-base text-center">
               ${escapeHtml(opt)}
             </button>
           `).join('')}
@@ -3456,27 +3409,26 @@
           ${state.fehlerFeedback || ''}
         </div>
 
-        <!-- Saved Mistakes List -->
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm space-y-3">
+        <div class="duden-masthead p-5 space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">შენახული შეცდომები (${mistakes.length})</h3>
-            <button onclick="window.DeutschApp.clearAllMistakes()" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 hover:bg-rose-100 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-rose-700 transition">
+            <h3 class="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">შენახული შეცდომები (${mistakes.length})</h3>
+            <button onclick="window.DeutschApp.clearAllMistakes()" class="braun-key px-3 py-1 text-xs font-bold">
               ყველას გასუფთავება
             </button>
           </div>
-          <div class="space-y-2.5 max-h-80 overflow-y-auto">
+          <div class="space-y-2 max-h-80 overflow-y-auto">
             ${mistakes.map(m => `
-              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3">
-                <div class="space-y-1 text-left">
-                  <div class="text-xs font-black text-slate-400 uppercase">${escapeHtml(m.category)}</div>
+              <div class="p-3 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-start justify-between gap-3">
+                <div class="space-y-0.5 text-left">
+                  <div class="text-[10px] font-black text-slate-400 uppercase">${escapeHtml(m.category)}</div>
                   <div class="text-sm font-black text-slate-900 dark:text-white">${escapeHtml(m.prompt)}</div>
                   <div class="text-xs font-bold">
-                    <span class="text-rose-500 line-through mr-2">${escapeHtml(m.chosen)}</span>
-                    <span class="text-emerald-600 dark:text-emerald-400">✓ ${escapeHtml(m.correct)}</span>
+                    <span class="text-rose-600 line-through mr-2">${escapeHtml(m.chosen)}</span>
+                    <span class="text-emerald-700 dark:text-emerald-400">✓ ${escapeHtml(m.correct)}</span>
                   </div>
                   ${m.rule_ka ? `<p class="text-xs text-slate-500">${escapeHtml(m.rule_ka)}</p>` : ''}
                 </div>
-                <button onclick="window.DeutschApp.removeMistake('${escapeHtml(m.id)}')" class="shrink-0 px-2.5 py-1 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-black hover:bg-emerald-200 transition">
+                <button onclick="window.DeutschApp.removeMistake('${escapeHtml(m.id)}')" class="shrink-0 braun-key px-2.5 py-1 text-xs font-black">
                   ✓ ვისწავლე
                 </button>
               </div>
@@ -3493,32 +3445,31 @@
 
     const mode = state.trainerActiveMode || 'articles';
 
+    const trainerModes = [
+      { id: 'articles', num: '01', label: 'der / die / das (431)' },
+      { id: 'plurals', num: '02', label: 'Plural (60)' },
+      { id: 'verbs', num: '03', label: 'Verben (50)' },
+      { id: 'cases', num: '04', label: 'Kasus (40)' },
+      { id: 'trennbare', num: '05', label: 'Trennbare (35)' },
+      { id: 'zahlen', num: '06', label: 'Zahlen & Zeit (36)' },
+      { id: 'matching', num: '07', label: 'Wort-Paare' },
+      { id: 'fehlerbuch', num: '08', label: `Fehlerbuch (${(userData.mistakes || []).length})` }
+    ];
+
     const navBar = `
-      <div class="flex flex-wrap gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-black max-w-4xl mx-auto mb-6">
-        <button onclick="window.DeutschApp.setTrainerMode('articles')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'articles' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-blue-600'}">
-          🛡️ der / die / das (431)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('plurals')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'plurals' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-indigo-600'}">
-          👥 Plural (60)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('verbs')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'verbs' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-amber-600'}">
-          ⚡ Verben (50)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('cases')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'cases' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-purple-600'}">
-          🎯 Kasus (40)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('trennbare')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'trennbare' ? 'bg-rose-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-rose-600'}">
-          ✂️ Trennbare (35)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('zahlen')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'zahlen' ? 'bg-cyan-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-cyan-600'}">
-          🔢 Zahlen & Zeit (36)
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('matching')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'matching' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-emerald-600'}">
-          🧩 Wort-Paare
-        </button>
-        <button onclick="window.DeutschApp.setTrainerMode('fehlerbuch')" class="flex-1 py-2.5 px-2 rounded-xl transition text-center ${mode === 'fehlerbuch' ? 'bg-rose-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:text-rose-600'}">
-          📓 Fehlerbuch (${(userData.mistakes || []).length})
-        </button>
+      <div class="max-w-4xl mx-auto mb-6 space-y-2">
+        <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 px-1">
+          <span>BAUHAUS GRAMMATIK-WERKSTATT • 8 PRÜFSTÄNDE</span>
+          <span class="german-folio-num">SYSTEM A1</span>
+        </div>
+        <div class="bauhaus-register">
+          ${trainerModes.map(m => `
+            <button onclick="window.DeutschApp.setTrainerMode('${m.id}')" class="bauhaus-reg-btn ${mode === m.id ? 'is-active' : ''}">
+              <span class="german-folio-num text-[10px] opacity-65">${m.num}</span>
+              <span class="truncate">${escapeHtml(m.label)}</span>
+            </button>
+          `).join('')}
+        </div>
       </div>
     `;
 
@@ -3562,61 +3513,56 @@
     let html = `
       <div class="max-w-2xl mx-auto pb-16">
         ${navBar}
-        <div class="max-w-xl mx-auto space-y-8 animate-fadeIn">
-          <div class="text-center space-y-2">
-            <span class="inline-block px-3 py-1 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded-full text-xs font-black tracking-wider uppercase">
-              A1 გრამატიკული ტრენერი • 431 არსებითი სახელი
+        <div class="max-w-xl mx-auto space-y-6 animate-fadeIn">
+          <div class="space-y-1">
+            <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+              GRAMMATIK-PRÜFSTAND I • GENUS-BESTIMMUNG (431 NOMEN)
             </span>
-            <h1 class="text-3xl font-black text-slate-900 dark:text-white">არტიკლების ტრენერი</h1>
-            <p class="text-xs text-slate-500 font-medium">გამოიცანით სწორი არტიკლი: der (მამრ.), die (მდედრ.) თუ das (საშუალო)?</p>
+            <h1 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white">Genus-Trainer · არტიკლების სახელოსნო</h1>
+            <p class="text-xs text-slate-500 font-medium">განსაზღვრეთ არსებითი სახელის გრამატიკული სქესი: Maskulin (der), Feminin (die) თუ Neutrum (das)</p>
           </div>
 
-          <div class="grid grid-cols-2 gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-5 shadow-sm text-center">
-            <div>
-              <span class="text-xs font-bold text-slate-400 block uppercase">სწორი პასუხები</span>
-              <span class="text-2xl font-black text-blue-600 dark:text-blue-400">${state.trainerScore}</span>
-            </div>
-            <div>
-              <span class="text-xs font-bold text-slate-400 block uppercase">სერია (Streak)</span>
-              <span class="text-2xl font-black text-amber-500">🔥 ${state.trainerStreak}</span>
-            </div>
-          </div>
+          ${renderBraunCounter(state.trainerScore, state.trainerStreak)}
 
-          <div id="trainer-card" class="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-3xl p-10 text-center shadow-lg transition-all duration-300">
-            <span class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-2 block">არსებითი სახელი</span>
-            <h2 id="trainer-word-display" class="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-3">
+          <div id="trainer-card" class="bauhaus-specimen-plate p-8 md:p-10 text-center transition-all duration-300">
+            <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-slate-400 mb-4">
+              <span>SUBSTANTIV · არსებითი სახელი</span>
+              <span class="german-folio-num">A1-KORPUS</span>
+            </div>
+            <h2 id="trainer-word-display" class="font-editorial text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-2">
               ${escapeHtml(currentWord.word)}
             </h2>
-            <p class="text-lg font-bold text-blue-600 dark:text-blue-400 mb-5">
+            <p class="text-base font-bold text-slate-600 dark:text-slate-300 mb-5">
               ${escapeHtml(currentWord.georgian)}
             </p>
             <div class="flex justify-center gap-2">
-              <button onclick="window.DeutschApp.speak('${currentWord.article} ${currentWord.word}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:text-blue-600 transition">
-                <span>🔊 1.0x</span>
+              <button onclick="window.DeutschApp.speak('${currentWord.article} ${currentWord.word}', this)" class="braun-key px-3.5 py-1.5 text-xs font-black">
+                ▶ 1.0×
               </button>
-              <button onclick="window.DeutschApp.speakSlow('${currentWord.article} ${currentWord.word}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:text-blue-600 transition">
-                <span>🐢 0.7x</span>
+              <button onclick="window.DeutschApp.speakSlow('${currentWord.article} ${currentWord.word}', this)" class="braun-key px-3.5 py-1.5 text-xs font-bold">
+                0.7× ნელა
               </button>
             </div>
             ${window.DeutschExtras ? window.DeutschExtras.renderArticleHintBar(currentWord) : ''}
           </div>
 
-          <div class="grid grid-cols-3 gap-3 md:gap-4">
-            <button onclick="window.DeutschApp.guessArticle('der')" class="py-5 px-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xl md:text-2xl shadow-lg shadow-blue-500/20 active:scale-95 transition flex flex-col items-center">
-              <span>DER</span>
-              <span class="text-[11px] font-medium opacity-80 mt-1">მამრობითი</span>
+          <!-- Tactile Architectural Genus Keys -->
+          <div class="grid grid-cols-3 gap-3">
+            <button onclick="window.DeutschApp.guessArticle('der')" class="genus-key genus-key-der">
+              <span class="font-editorial text-2xl font-black tracking-tight">der</span>
+              <span class="german-folio-num text-[10px] font-bold uppercase tracking-wider opacity-70 mt-1">Maskulin · მამრ.</span>
             </button>
-            <button onclick="window.DeutschApp.guessArticle('die')" class="py-5 px-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-xl md:text-2xl shadow-lg shadow-rose-500/20 active:scale-95 transition flex flex-col items-center">
-              <span>DIE</span>
-              <span class="text-[11px] font-medium opacity-80 mt-1">მდედრობითი</span>
+            <button onclick="window.DeutschApp.guessArticle('die')" class="genus-key genus-key-die">
+              <span class="font-editorial text-2xl font-black tracking-tight">die</span>
+              <span class="german-folio-num text-[10px] font-bold uppercase tracking-wider opacity-70 mt-1">Feminin · მდედრ.</span>
             </button>
-            <button onclick="window.DeutschApp.guessArticle('das')" class="py-5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xl md:text-2xl shadow-lg shadow-emerald-500/20 active:scale-95 transition flex flex-col items-center">
-              <span>DAS</span>
-              <span class="text-[11px] font-medium opacity-80 mt-1">საშუალო</span>
+            <button onclick="window.DeutschApp.guessArticle('das')" class="genus-key genus-key-das">
+              <span class="font-editorial text-2xl font-black tracking-tight">das</span>
+              <span class="german-folio-num text-[10px] font-bold uppercase tracking-wider opacity-70 mt-1">Neutrum · საშ.</span>
             </button>
           </div>
 
-          <div id="trainer-feedback" class="min-h-[50px] text-center font-bold text-sm"></div>
+          <div id="trainer-feedback" class="min-h-[44px] text-center font-bold text-sm"></div>
         </div>
       </div>
     `;
@@ -3715,41 +3661,55 @@
   function renderLanguageLabs(container) {
     const labs = window.GERMAN_A1_DATA.language_labs || {};
     const active = state.labActiveTab;
+    const artBase = (typeof window !== 'undefined' && window.DEUTSCH_ART_BASE_URL) ? window.DEUTSCH_ART_BASE_URL : './assets/art';
+    const labChannels = [
+      { id: 'hoeren', num: 'I', label: 'HÖREN' },
+      { id: 'lesen', num: 'II', label: 'LESEN' },
+      { id: 'schreiben', num: 'III', label: 'SCHREIBEN' },
+      { id: 'sprechen', num: 'IV', label: 'SPRECHEN' },
+      { id: 'roleplay', num: 'V', label: 'DIALOG-SZENEN' },
+      { id: 'stories', num: 'VI', label: 'KURZGESCHICHTEN' },
+      { id: 'diktat', num: 'VII', label: 'HÖR-DIKTAT' }
+    ];
 
     let html = `
-      <div class="max-w-4xl mx-auto space-y-8 animate-fadeIn pb-16">
-        
-        <div class="text-center space-y-2">
-          <span class="inline-block px-3 py-1 bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-300 rounded-full text-xs font-black tracking-wider uppercase">
-            CEFR A1 ენობრივი ლაბორატორიები & ინტერაქტიული სიმულატორი
-          </span>
-          <h1 class="text-3xl font-black text-slate-900 dark:text-white">ენობრივი ლაბორატორიები & დიალოგ-ჩატი</h1>
-          <p class="text-xs text-slate-500">Hören (მოსმენა), Lesen (კითხვა), Schreiben (წერა), Sprechen (საუბარი), Dialog-Chat (სასაუბრო სიმულატორი)</p>
+      <div class="max-w-4xl mx-auto space-y-6 animate-fadeIn pb-16">
+        <!-- Berliner Rundfunk & Braun Tonstudio Masthead -->
+        <div class="duden-masthead">
+          <div class="grid grid-cols-1 md:grid-cols-12 items-stretch">
+            <div class="md:col-span-7 p-6 md:p-7 flex flex-col justify-between space-y-3 md:border-r border-slate-200 dark:border-slate-800">
+              <div class="space-y-1.5">
+                <span style="color:#9B2226;" class="german-folio-num text-[10px] font-black uppercase tracking-widest block">
+                  BERLINER RUNDFUNK &amp; SPRACHLABOR • CEFR A1
+                </span>
+                <h1 class="font-editorial text-2xl md:text-3xl font-black text-slate-900 dark:text-white leading-tight">
+                  Sprachlabor &amp; Tonstudio
+                </h1>
+                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  აკუსტიკური სტუდია და ენობრივი სახელოსნო: მოსმენა (Hören), ტექსტის ანალიზი (Lesen), ოფიციალური ფორმულარები (Schreiben), წარმოთქმა (Sprechen), დიალოგი და კარნახი
+                </p>
+              </div>
+              <div class="german-folio-num text-[11px] font-bold text-slate-500 dark:text-slate-400 pt-2 border-t border-slate-200 dark:border-slate-800">
+                KANALWAHL: 7 STUDIO-MODULE • VIVIENNE &amp; REMY TONARCHIV
+              </div>
+            </div>
+            <div class="md:col-span-5 relative bg-[#E9E1CE] dark:bg-slate-900 min-h-[170px]">
+              <img src="${artBase}/berlin-tonstudio.jpg" alt="Berliner Tonstudio & Braun Konsole" class="w-full h-44 md:h-full object-cover">
+              <div style="background:linear-gradient(to top, rgba(20,19,17,0.85), transparent);" class="absolute inset-x-0 bottom-0 p-3 text-white">
+                <p class="editorial-caption text-amber-100/95">Abb. III — Akustisches Sprachlabor nach Braun-Atelier-Vorbild</p>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <!-- Labs Navigation Pills -->
-        <div class="flex flex-wrap gap-2 p-1.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-xs font-black">
-          <button onclick="window.DeutschApp.switchLabTab('hoeren')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'hoeren' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            🎧 1. HÖREN
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('lesen')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'lesen' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            📖 2. LESEN
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('schreiben')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'schreiben' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            ✍️ 3. SCHREIBEN
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('sprechen')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'sprechen' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            🗣️ 4. SPRECHEN
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('roleplay')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'roleplay' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            💬 5. DIALOG-CHAT
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('stories')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'stories' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            📚 6. KURZGESCHICHTEN
-          </button>
-          <button onclick="window.DeutschApp.switchLabTab('diktat')" class="flex-1 py-3 px-2 rounded-xl transition text-center ${active === 'diktat' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300'}">
-            🎙️ 7. HÖR-DIKTAT
-          </button>
+        <!-- Braun Console Channel Selector -->
+        <div class="bauhaus-register">
+          ${labChannels.map(ch => `
+            <button onclick="window.DeutschApp.switchLabTab('${ch.id}')" class="bauhaus-reg-btn ${active === ch.id ? 'is-active' : ''}">
+              <span class="german-folio-num text-[10px] opacity-65">${ch.num}.</span>
+              <span class="truncate">${ch.label}</span>
+            </button>
+          `).join('')}
         </div>
 
         <div id="lab-tab-content">
@@ -3793,18 +3753,22 @@
 
         <h3 class="text-xl font-black text-slate-900 dark:text-white">${escapeHtml(item.title)}</h3>
 
-        <!-- Audio Player Box -->
-        <div class="bg-gradient-to-r from-blue-900 to-indigo-950 p-6 rounded-2xl text-white text-center space-y-4">
-          <div class="sound-wave text-blue-400">
+        <!-- Braun Tonstudio Deck -->
+        <div class="tonstudio-deck p-6 text-center space-y-4">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-stone-400 border-b border-white/10 pb-2">
+            <span>RUNDFUNK-TONBAND • KANAL I (HÖRVERSTEHEN)</span>
+            <span class="text-amber-300">BANDLAUF BEREIT</span>
+          </div>
+          <div class="sound-wave text-amber-400">
             <span></span><span></span><span></span><span></span>
           </div>
-          <p class="text-xs text-blue-200 font-medium">მოუსმინეთ განცხადებას ყურადღებით (ტექსტი დამალულია):</p>
-          <div class="flex justify-center gap-3">
-            <button onclick="window.DeutschApp.speak('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-xl text-xs font-black shadow-md flex items-center gap-1.5 transition">
-              <span>🔊 მოუსმინე</span>
+          <p class="text-xs text-stone-300 font-medium">მოუსმინეთ განცხადებას ყურადღებით (ტრანსკრიპტი გაიხსნება პასუხის შემდეგ):</p>
+          <div class="flex justify-center gap-2.5">
+            <button onclick="window.DeutschApp.speak('${item.audio_text.replace(/'/g, "\\'")}', this)" style="background:#E3A018;color:#171614;" class="px-5 py-2.5 rounded text-xs font-black shadow transition">
+              ▶ WIEDERGABE (1.0×)
             </button>
-            <button onclick="window.DeutschApp.speakSlow('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🐢 0.7x ნელა</span>
+            <button onclick="window.DeutschApp.speakSlow('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2.5 bg-white/10 hover:bg-white/20 rounded text-xs font-bold text-stone-200 transition">
+              0.7× ნელა
             </button>
           </div>
         </div>
@@ -3873,9 +3837,15 @@
 
         <h3 class="text-xl font-black text-slate-900 dark:text-white">${escapeHtml(item.title)}</h3>
 
-        <!-- Realia Text Box -->
-        <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 font-mono text-xs md:text-sm text-slate-800 dark:text-slate-100 whitespace-pre-line leading-relaxed shadow-inner">
+        <!-- German Newspaper / Manuscript Sheet -->
+        <div class="manuskript-sheet p-6 space-y-3">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest opacity-60 border-b border-stone-300 dark:border-slate-700 pb-2">
+            <span>DEUTSCHES LESEBLATT • DRUCKSACHE A1</span>
+            <span class="german-folio-num">BLATT ${state.labLesenIndex + 1}</span>
+          </div>
+          <div class="font-serif text-sm md:text-base whitespace-pre-line leading-relaxed">
 ${escapeHtml(item.text_de)}
+          </div>
         </div>
 
         <!-- Questions on text -->
@@ -3946,23 +3916,29 @@ ${escapeHtml(item.text_de)}
 
     if (item.type === 'form') {
       html += `
-        <form onsubmit="event.preventDefault(); window.DeutschApp.submitSchreibenForm();" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          ${item.fields.map(f => `
-            <div class="space-y-1">
-              <label class="text-xs font-bold text-slate-700 dark:text-slate-200 flex justify-between">
-                <span>${escapeHtml(f.label_de)}</span>
-                <span class="text-slate-400 font-normal">(${escapeHtml(f.label_ka)})</span>
-              </label>
-              <input type="text" value="${escapeHtml(state.labSchreibenFormInputs[f.id] || '')}" oninput="window.DeutschApp.onSchreibenFormInput('${f.id}', this.value)" placeholder="${escapeHtml(f.placeholder)}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-medium focus:outline-none focus:border-blue-500 bg-slate-50 dark:bg-slate-700">
-            </div>
-          `).join('')}
-
-          <div class="md:col-span-2 pt-3 flex justify-end">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs shadow-md transition">
-              ფორმის ჩაბარება (+15 XP) ✓
-            </button>
+        <div class="amt-formular-sheet space-y-4">
+          <div class="flex items-center justify-between border-b-2 border-slate-900 dark:border-amber-400/60 pb-2.5 text-[10px] font-black uppercase tracking-widest text-slate-700 dark:text-amber-200">
+            <span>BUNDESREPUBLIK / D-A-CH • AMTLICHES ANMELDEFORMULAR</span>
+            <span class="german-folio-num">DIN 5008</span>
           </div>
-        </form>
+          <form onsubmit="event.preventDefault(); window.DeutschApp.submitSchreibenForm();" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            ${item.fields.map(f => `
+              <div class="space-y-1">
+                <label class="text-[11px] font-black uppercase tracking-wider text-slate-800 dark:text-slate-200 flex justify-between">
+                  <span>${escapeHtml(f.label_de)}</span>
+                  <span class="text-slate-500 font-normal normal-case">(${escapeHtml(f.label_ka)})</span>
+                </label>
+                <input type="text" value="${escapeHtml(state.labSchreibenFormInputs[f.id] || '')}" oninput="window.DeutschApp.onSchreibenFormInput('${f.id}', this.value)" placeholder="${escapeHtml(f.placeholder)}" class="w-full px-3.5 py-2.5 rounded border border-slate-400 dark:border-slate-600 text-xs font-bold focus:outline-none focus:border-slate-900 bg-white dark:bg-slate-900">
+              </div>
+            `).join('')}
+
+            <div class="md:col-span-2 pt-3 border-t border-slate-300 dark:border-slate-700 flex justify-end">
+              <button type="submit" class="german-cta-btn px-6 py-2.5 rounded font-black text-xs">
+                FORMULAR EINREICHEN · ფორმის ჩაბარება (+15 XP) ✓
+              </button>
+            </div>
+          </form>
+        </div>
 
         ${state.labSchreibenFormSubmitted ? `
           <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 text-emerald-900 dark:text-emerald-200 text-xs animate-fadeIn space-y-1">
@@ -4123,43 +4099,46 @@ ${escapeHtml(item.text_de)}
           </div>
         ` : ''}
 
-        <!-- Recording & Playback Studio Card -->
-        <div class="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 rounded-3xl p-6 text-white text-center space-y-4 shadow-xl">
-          <span class="text-[10px] font-black uppercase tracking-wider text-purple-300 block">🎙️ ხმის ჩამწერი სტუდია</span>
-          
+        <!-- Braun TG-1000 Recording & Playback Studio Deck -->
+        <div class="tonstudio-deck p-6 text-center space-y-4">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-stone-400 border-b border-white/10 pb-2">
+            <span>TONBANDGERÄT • SPRECHLABOR KANAL IV</span>
+            <span class="${state.isRecording ? 'text-rose-400' : 'text-amber-300'}">${state.isRecording ? '● AUFNAHME LÄUFT' : 'BEREIT'}</span>
+          </div>
+
           <div class="flex justify-center items-center gap-3">
-            <div class="sound-wave text-purple-400">
+            <div class="sound-wave text-amber-400">
               <span></span><span></span><span></span><span></span>
             </div>
-            <p class="text-xs text-slate-300 font-medium">ჩაიწერეთ თქვენი საუბარი, მოუსმინეთ საკუთარ ხმას და შეადარეთ ეტალონს:</p>
-            <div class="sound-wave text-purple-400">
+            <p class="text-xs text-stone-300 font-medium">ჩაიწერეთ საკუთარი წარმოთქმა და შეადარეთ სტუდიურ გერმანულ ეტალონს:</p>
+            <div class="sound-wave text-amber-400">
               <span></span><span></span><span></span><span></span>
             </div>
           </div>
 
-          <div class="flex justify-center gap-3 pt-2">
+          <div class="flex flex-wrap justify-center gap-3 pt-1">
             ${!state.isRecording ? `
-              <button onclick="window.DeutschApp.startVoiceRecording()" class="px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-lg transition flex items-center gap-2 active:scale-95">
-                <span>🔴 ჩაწერის დაწყება</span>
+              <button onclick="window.DeutschApp.startVoiceRecording()" style="background:#B82921;color:#fff;" class="px-5 py-2.5 rounded font-black text-xs shadow transition flex items-center gap-2">
+                <span>● AUFNAHME · ჩაწერა</span>
               </button>
             ` : `
-              <button onclick="window.DeutschApp.stopVoiceRecording()" class="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shadow-lg transition flex items-center gap-2 animate-pulse">
-                <span>⏹️ ჩაწერის დასრულება</span>
+              <button onclick="window.DeutschApp.stopVoiceRecording()" style="background:#E3A018;color:#171614;" class="px-5 py-2.5 rounded font-black text-xs shadow transition animate-pulse">
+                <span>■ STOPP · დასრულება</span>
               </button>
             `}
 
             ${item.full_sample_de ? `
-              <button onclick="window.DeutschApp.speak('${item.full_sample_de.replace(/'/g, "\\'")}', this)" class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs backdrop-blur-md transition flex items-center gap-1.5">
-                <span>🔊 ეტალონური აუდიო</span>
+              <button onclick="window.DeutschApp.speak('${item.full_sample_de.replace(/'/g, "\\'")}', this)" class="px-4 py-2.5 rounded bg-white/10 hover:bg-white/20 text-amber-200 font-black text-xs transition">
+                ▶ MUSTERTON · ეტალონი
               </button>
             ` : ''}
           </div>
 
           <!-- Playback of user recording -->
-          <div id="user-recording-playback-area" class="pt-2">
+          <div id="user-recording-playback-area" class="pt-1">
             ${state.recordedAudioUrl ? `
-              <div class="p-3 rounded-xl bg-white/10 backdrop-blur-sm max-w-sm mx-auto flex items-center justify-between gap-3">
-                <span class="text-xs font-bold text-emerald-300">✓ თქვენი ჩანაწერი:</span>
+              <div class="p-3 rounded bg-white/10 max-w-sm mx-auto flex items-center justify-between gap-3">
+                <span class="text-xs font-bold text-emerald-300">✓ ჩანაწერი:</span>
                 <audio controls src="${state.recordedAudioUrl}" class="h-8 max-w-[200px]"></audio>
               </div>
             ` : ''}
@@ -4304,30 +4283,28 @@ ${escapeHtml(item.text_de)}
           </div>
         </div>
 
-        <!-- Scenario Context Banner -->
-        <div class="p-4 md:p-5 rounded-2xl bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 text-white space-y-3 shadow-md">
+        <!-- Scenario Stage Header -->
+        <div class="tonstudio-deck p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span class="text-3xl">${sc.avatar || '🤵'}</span>
-              <div>
-                <h3 class="font-black text-base md:text-lg">${escapeHtml(sc.title)}</h3>
-                <p class="text-xs text-purple-200">${escapeHtml(sc.partner_name)} • ${escapeHtml(sc.partner_role)}</p>
-              </div>
+            <div>
+              <span class="german-folio-num text-[10px] font-black uppercase tracking-widest text-amber-300 block">SZENE ${scIdx + 1} • GESPRÄCHSPARTNER: ${escapeHtml(sc.partner_name)}</span>
+              <h3 class="font-editorial font-black text-lg md:text-xl text-white mt-0.5">${escapeHtml(sc.title)}</h3>
+              <p class="text-xs text-stone-300">${escapeHtml(sc.partner_role)}</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span class="px-3 py-1 rounded-full text-xs font-black bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                ${isCompleted ? 'სტატუსი: დასრულებული' : `ნაბიჯი: ${Math.min(state.roleplayStep + 1, totalSteps)} / ${totalSteps}`}
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2.5 py-1 rounded bg-white/10 text-amber-200 font-black">
+                ${isCompleted ? 'ABGESCHLOSSEN' : `სვლა ${Math.min(state.roleplayStep + 1, totalSteps)}/${totalSteps}`}
               </span>
-              <span class="px-3 py-1 rounded-full text-xs font-black bg-white/10 text-white">
-                ქულა: ${state.roleplayPoints} / ${maxPoints}
+              <span class="px-2.5 py-1 rounded bg-white/10 text-white font-black">
+                ${state.roleplayPoints} / ${maxPoints} Pkt.
               </span>
-              <button onclick="window.DeutschApp.restartRoleplayScenario()" class="px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white transition" title="თავიდან დაწყება">
-                🔄 თავიდან
+              <button onclick="window.DeutschApp.restartRoleplayScenario()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 font-bold text-stone-200 transition">
+                ↺ თავიდან
               </button>
             </div>
           </div>
-          <p class="text-xs text-slate-300 leading-relaxed border-t border-purple-500/20 pt-2.5">
-            📍 <strong>სიტუაცია:</strong> ${escapeHtml(sc.situation_ka)}
+          <p class="text-xs text-stone-300 leading-relaxed border-t border-white/10 pt-2.5">
+            <strong>სიტუაცია:</strong> ${escapeHtml(sc.situation_ka)}
           </p>
         </div>
 
@@ -4545,29 +4522,23 @@ ${escapeHtml(item.text_de)}
           }).join('')}
         </div>
 
-        <!-- Story Reader Card -->
-        <div class="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-lg space-y-4">
-          <div class="flex items-center justify-between">
-            <span class="px-3 py-1 bg-white/20 rounded-full text-xs font-black uppercase tracking-wider">
-              CEFR A1 • ${escapeHtml(activeStory.level || 'A1')}
-            </span>
-            ${isMastered ? `
-              <span class="px-3 py-1 bg-emerald-500/30 border border-emerald-400 text-emerald-300 rounded-xl text-xs font-black">
-                ✓ ათვისებულია (+20 XP)
-              </span>
-            ` : ''}
+        <!-- Literary Feuilleton Story Header -->
+        <div class="tonstudio-deck p-6 md:p-7 space-y-4">
+          <div class="flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-stone-400 border-b border-white/10 pb-2">
+            <span>FEUILLETON • DEUTSCHE KURZPROSA (${escapeHtml(activeStory.level || 'A1')})</span>
+            ${isMastered ? `<span class="text-emerald-300">✓ GELESEN (+20 XP)</span>` : `<span>LESEPROBE</span>`}
           </div>
           <div>
-            <h2 class="text-2xl md:text-3xl font-black">${escapeHtml(activeStory.title_de)}</h2>
-            <p class="text-sm text-indigo-200 font-medium">${escapeHtml(activeStory.title_ka)}</p>
+            <h2 class="font-editorial text-2xl md:text-3xl font-black text-white">${escapeHtml(activeStory.title_de)}</h2>
+            <p class="text-sm text-amber-200/90 font-serif italic mt-0.5">${escapeHtml(activeStory.title_ka)}</p>
           </div>
-          <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-indigo-700/50">
-            <span class="text-xs text-indigo-200 font-bold">სრული აუდიო:</span>
-            <button onclick="window.DeutschApp.speak('${activeStory.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2 bg-indigo-500 hover:bg-indigo-400 rounded-xl text-xs font-black shadow flex items-center gap-1.5 transition">
-              <span>🔊 1.0x მოუსმინე</span>
+          <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-white/10">
+            <span class="text-xs text-stone-300 font-bold">აუდიო-თხრობა:</span>
+            <button onclick="window.DeutschApp.speak('${activeStory.audio_text.replace(/'/g, "\\'")}', this)" style="background:#E3A018;color:#171614;" class="px-4 py-2 rounded text-xs font-black shadow transition">
+              ▶ VORLESEN (1.0×)
             </button>
-            <button onclick="window.DeutschApp.speakSlow('${activeStory.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-xl text-xs font-bold transition">
-              <span>🐢 0.7x ნელა</span>
+            <button onclick="window.DeutschApp.speakSlow('${activeStory.audio_text.replace(/'/g, "\\'")}', this)" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 rounded text-xs font-bold text-stone-200 transition">
+              0.7× ნელა
             </button>
           </div>
         </div>
@@ -4736,12 +4707,12 @@ ${escapeHtml(item.text_de)}
     }
 
     const categories = [
-      { key: 'all', label: 'ყველა (15)', icon: '🌟' },
-      { key: 'buchstabieren', label: 'მართლწერა (4)', icon: '🔤' },
-      { key: 'nummern', label: 'ნომრები (4)', icon: '🔢' },
-      { key: 'uhrzeit', label: 'საათი (3)', icon: '⏰' },
-      { key: 'preise', label: 'ფასები (2)', icon: '💶' },
-      { key: 'saetze', label: 'წინადადებები (2)', icon: '💬' }
+      { key: 'all', label: 'Alle · ყველა (15)', num: '00' },
+      { key: 'buchstabieren', label: 'Buchstabieren (4)', num: '01' },
+      { key: 'nummern', label: 'Nummern · ნომრები (4)', num: '02' },
+      { key: 'uhrzeit', label: 'Uhrzeit · საათი (3)', num: '03' },
+      { key: 'preise', label: 'Preise · ფასები (2)', num: '04' },
+      { key: 'saetze', label: 'Sätze · წინადადებები (2)', num: '05' }
     ];
 
     const filter = state.labDiktatCategory || 'all';
@@ -4761,62 +4732,57 @@ ${escapeHtml(item.text_de)}
     const isCorrect = state.labDiktatSubmitted && isDiktatInputCorrect(state.labDiktatUserInput, item);
 
     return `
-      <div class="space-y-6 animate-fadeIn">
-        <!-- Category Filter Pills -->
-        <div class="flex flex-wrap gap-2">
+      <div class="space-y-5 animate-fadeIn">
+        <!-- Diktat Register Tabs -->
+        <div class="flex flex-wrap gap-1.5">
           ${categories.map(c => `
-            <button onclick="window.DeutschApp.switchDiktatCategory('${c.key}')" class="px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-1.5 ${filter === c.key ? 'bg-amber-500 text-slate-950 shadow-md' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400'}">
-              <span>${c.icon}</span>
+            <button onclick="window.DeutschApp.switchDiktatCategory('${c.key}')" class="px-3 py-1.5 rounded border text-xs font-black transition flex items-center gap-1.5 ${filter === c.key ? 'bg-slate-900 text-amber-300 border-slate-900 dark:bg-amber-400 dark:text-slate-950' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'}">
+              <span class="german-folio-num text-[10px] opacity-65">${c.num}</span>
               <span>${c.label}</span>
             </button>
           `).join('')}
         </div>
 
         <!-- Dictation Workbench Card -->
-        <div class="bg-white dark:bg-slate-800 border-2 border-amber-200 dark:border-amber-900/40 rounded-3xl p-6 md:p-8 shadow-sm space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/60 pb-4">
+        <div class="bauhaus-specimen-plate p-6 md:p-8 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
             <div class="flex items-center gap-2.5">
-              <span class="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+              <span style="background:#181816;color:#F5E6C8;" class="px-2.5 py-0.5 rounded text-[10px] font-black uppercase tracking-widest">
                 ${escapeHtml(item.category_ka || 'Hör-Diktat')}
               </span>
-              <span class="text-xs font-bold text-slate-400">
-                დავალება ${currentIdx + 1} / ${safeTasks.length}
+              <span class="german-folio-num text-xs font-bold text-slate-500">
+                DIKTAT ${currentIdx + 1} / ${safeTasks.length}
               </span>
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold text-slate-500 dark:text-slate-400">
-                ათვისებული: <strong class="text-amber-600 dark:text-amber-400">${completedCountInFilter} / ${safeTasks.length}</strong>
+                ათვისებული: <strong class="text-slate-900 dark:text-amber-300">${completedCountInFilter} / ${safeTasks.length}</strong>
               </span>
               ${isCompleted ? `
-                <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-black bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  ✓ ჩათვლილია (+10 XP)
+                <span class="px-2 py-0.5 rounded text-[10px] font-black bg-emerald-700 text-white">
+                  ✓ +10 XP
                 </span>
               ` : ''}
             </div>
           </div>
 
           <div>
-            <h3 class="text-xl md:text-2xl font-black text-slate-900 dark:text-white mb-1.5">${escapeHtml(item.title)}</h3>
+            <h3 class="font-editorial text-xl md:text-2xl font-black text-slate-900 dark:text-white mb-1">${escapeHtml(item.title)}</h3>
             <p class="text-xs md:text-sm text-slate-600 dark:text-slate-300 font-medium">${escapeHtml(item.prompt_ka)}</p>
           </div>
 
-          <!-- Audio Listening Section -->
-          <div class="bg-gradient-to-r from-amber-500/10 via-amber-400/5 to-transparent border border-amber-300/40 dark:border-amber-800/40 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-black shadow-md">
-                🎧
-              </div>
-              <div>
-                <p class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">Hör-Diktat (აუდიო-კარნახი) • Goethe A1 Hören</p>
-                <p class="text-[11px] text-slate-500">მოუსმინეთ რამდენჯერაც გჭირდებათ ჩაწერამდე</p>
-              </div>
+          <!-- Braun Tonband Audio Section -->
+          <div class="tonstudio-deck p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p class="german-folio-num text-xs font-black text-amber-300 uppercase tracking-widest">Hör-Diktat • TONAUFNAHME ABHÖREN</p>
+              <p class="text-[11px] text-stone-300 mt-0.5">მოუსმინეთ ჩანაწერს რამდენჯერაც გჭირდებათ და ჩაწერეთ ზუსტი ორთოგრაფიით</p>
             </div>
             <div class="flex items-center gap-2">
-              <button onclick="window.DeutschApp.speak('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5 active:scale-95">
-                <span>🔊 1.0x მოუსმინე</span>
+              <button onclick="window.DeutschApp.speak('${item.audio_text.replace(/'/g, "\\'")}', this)" style="background:#E3A018;color:#171614;" class="px-4 py-2 rounded text-xs font-black shadow transition">
+                ▶ 1.0× მოსმენა
               </button>
-              <button onclick="window.DeutschApp.speakSlow('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-4 py-2.5 bg-white dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600 rounded-xl text-xs font-bold transition flex items-center gap-1.5 active:scale-95">
-                <span>🐢 0.7x ნელა</span>
+              <button onclick="window.DeutschApp.speakSlow('${item.audio_text.replace(/'/g, "\\'")}', this)" class="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-stone-200 rounded text-xs font-bold transition">
+                0.7× ნელა
               </button>
             </div>
           </div>
